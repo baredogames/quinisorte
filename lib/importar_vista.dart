@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'equipos.dart';
 import 'importar.dart';
 import 'jornada_vista.dart';
 import 'models.dart';
@@ -23,6 +24,8 @@ class _ImportarJornadaVistaState extends State<ImportarJornadaVista> {
   final titulo = TextEditingController();
   Importacion? resultado;
   bool publicando = false;
+  Equipos? equipos; // para mostrar completos los nombres recortados ("Real Mad...")
+
 
   Future<void> _pegar() async {
     final d = await Clipboard.getData(Clipboard.kTextPlain);
@@ -31,11 +34,15 @@ class _ImportarJornadaVistaState extends State<ImportarJornadaVista> {
       return;
     }
     texto.text = d.text!;
-    _interpretar();
+    await _interpretar();
   }
 
-  void _interpretar() {
-    final r = interpretarJornada(texto.text);
+  Future<void> _interpretar() async {
+    try {
+      equipos ??= await Equipos.cargar();
+    } catch (_) {} // sin tabla se muestran los nombres tal cual
+    final r = interpretarJornada(texto.text, equipos: equipos);
+    if (!mounted) return;
     setState(() {
       resultado = r;
       if (r.titulo != null || titulo.text.isEmpty) titulo.text = r.titulo ?? '';
@@ -98,8 +105,8 @@ class _ImportarJornadaVistaState extends State<ImportarJornadaVista> {
     return Scaffold(
       appBar: AppBar(title: const Text('Importar jornada')),
       body: ListView(padding: const EdgeInsets.all(12), children: [
-        const Text('1. En la web de Loterías, selecciona la tabla de la jornada (partidos y % de '
-            'apuestas) y cópiala.\n2. Pulsa "Pegar" y revisa la vista previa.\n3. Publica.'),
+        const Text('1. En la web de Loterías abre "Pronósticos más apostados", selecciona la tabla '
+            '(partidos y %) y cópiala.\n2. Pulsa "Pegar" y revisa la vista previa.\n3. Publica.'),
         const SizedBox(height: 8),
         Row(children: [
           FilledButton.icon(
@@ -142,7 +149,7 @@ class _ImportarJornadaVistaState extends State<ImportarJornadaVista> {
                       const SizedBox(width: 6),
                       const Text('% LAE', style: TextStyle(fontSize: 10)),
                     ])
-                  : Text(i == 14 ? 'Pleno al 15' : 'Sin % → se calculará el % estimado'),
+                  : Text(i == 14 ? textoPleno(r.partidos[i]) : 'Sin % → se calculará el % estimado'),
             ),
           const SizedBox(height: 12),
           FilledButton.icon(

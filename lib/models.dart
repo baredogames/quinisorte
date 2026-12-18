@@ -22,6 +22,10 @@ class Partido {
   /// Fecha y hora del partido (ISO 8601), la pone el Action.
   String? fecha;
 
+  /// Solo Pleno al 15: % LAE de goles [0, 1, 2, M] del local y del visitante.
+  List<double>? plenoL;
+  List<double>? plenoV;
+
   /// Campos internos del Action (se conservan al publicar desde la app).
   int? estimadoT;
   int? estimadoIntento;
@@ -39,6 +43,8 @@ class Partido {
     this.fecha,
     this.estimadoT,
     this.estimadoIntento,
+    this.plenoL,
+    this.plenoV,
   });
 
   bool get esLae => fuentePct == 'lae';
@@ -74,6 +80,8 @@ class Partido {
         if (fecha != null) 'fecha': fecha,
         if (estimadoT != null) 'estimadoT': estimadoT,
         if (estimadoIntento != null) 'estimadoIntento': estimadoIntento,
+        if (plenoL != null) 'plenoL': plenoL,
+        if (plenoV != null) 'plenoV': plenoV,
       };
 
   factory Partido.fromJson(Map<String, dynamic> j) => Partido(
@@ -89,7 +97,14 @@ class Partido {
         fecha: j['fecha'] as String?,
         estimadoT: _num(j['estimadoT'])?.toInt(),
         estimadoIntento: _num(j['estimadoIntento'])?.toInt(),
+        plenoL: _goles(j['plenoL']),
+        plenoV: _goles(j['plenoV']),
       );
+
+  static List<double>? _goles(dynamic v) {
+    final l = v is List ? v.map(_num).toList() : null;
+    return l != null && l.length == 4 && l.every((x) => x != null) ? l.cast<double>() : null;
+  }
 
   static double? _num(dynamic v) =>
       v is num ? v.toDouble() : (v is String ? double.tryParse(v.replaceAll(',', '.')) : null);

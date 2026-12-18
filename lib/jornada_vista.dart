@@ -90,7 +90,7 @@ class VistaJornada extends StatelessWidget {
                   child: Text(i == 14 ? 'P15' : '${i + 1}', style: const TextStyle(fontSize: 11))),
               title: Text('${p.local} - ${p.visitante}'),
               subtitle: i == 14
-                  ? Text('Pleno al 15${p.fuentePct == null ? '' : ' · ${etiquetaFuente(p)}'}')
+                  ? Text(textoPleno(p))
                   : Row(children: [
                       Expanded(child: BarraPorcentajes(p)),
                       if (p.fuentePct != null || (esAdmin && p.manual)) ...[
@@ -107,6 +107,15 @@ class VistaJornada extends StatelessWidget {
       ),
     ]);
   }
+}
+
+/// "Pleno al 15 · % LAE goles local 0:5 1:47 2:41 M:7 · visitante 0:8 1:43 2:37 M:12".
+String textoPleno(Partido p) {
+  if (p.plenoL == null || p.plenoV == null) {
+    return 'Pleno al 15${p.fuentePct == null ? '' : ' · ${etiquetaFuente(p)}'}';
+  }
+  String g(List<double> v) => [for (var i = 0; i < 4; i++) '${['0', '1', '2', 'M'][i]}:${v[i].round()}'].join(' ');
+  return 'Pleno al 15 · % LAE goles\nlocal ${g(p.plenoL!)} · visitante ${g(p.plenoV!)}';
 }
 
 /// "% LAE", "% estimado" y, para el administrador, "· manual".

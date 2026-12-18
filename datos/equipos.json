@@ -1,8 +1,9 @@
 {
- "_info": "Equivalencias de nombres de equipos de La Quiniela con su id en API-Football. Los alias se comparan normalizados (minúsculas, sin acentos, sin puntos). Si el Action no encuentra un equipo, añade aquí su alias.",
+ "_info": "Equivalencias de nombres de equipos de La Quiniela con su id en API-Football. 'nombre' es como se muestra en la app. Los alias se comparan normalizados (minúsculas, sin acentos, sin puntos, sin '(M)'); un nombre recortado ('Real Mad...') vale si solo encaja con un equipo (los filiales solo se eligen si no hay otro). Si el Action no encuentra un equipo, añade aquí su alias.",
  "equipos": [
   {
    "id": 529,
+   "nombre": "Barcelona",
    "api": "Barcelona",
    "alias": [
     "barcelona",
@@ -12,6 +13,7 @@
   },
   {
    "id": 530,
+   "nombre": "At. Madrid",
    "api": "Atletico Madrid",
    "alias": [
     "at.madrid",
@@ -24,6 +26,7 @@
   },
   {
    "id": 531,
+   "nombre": "Athletic",
    "api": "Athletic Club",
    "alias": [
     "ath.club",
@@ -36,6 +39,7 @@
   },
   {
    "id": 532,
+   "nombre": "Valencia",
    "api": "Valencia",
    "alias": [
     "valencia"
@@ -43,6 +47,7 @@
   },
   {
    "id": 533,
+   "nombre": "Villarreal",
    "api": "Villarreal",
    "alias": [
     "villarreal",
@@ -51,6 +56,7 @@
   },
   {
    "id": 535,
+   "nombre": "Málaga",
    "api": "Malaga",
    "alias": [
     "málaga",
@@ -59,6 +65,7 @@
   },
   {
    "id": 536,
+   "nombre": "Sevilla",
    "api": "Sevilla",
    "alias": [
     "sevilla"
@@ -66,6 +73,7 @@
   },
   {
    "id": 538,
+   "nombre": "Celta",
    "api": "Celta Vigo",
    "alias": [
     "celta",
@@ -75,6 +83,7 @@
   },
   {
    "id": 539,
+   "nombre": "Levante",
    "api": "Levante",
    "alias": [
     "levante"
@@ -82,6 +91,7 @@
   },
   {
    "id": 540,
+   "nombre": "Espanyol",
    "api": "Espanyol",
    "alias": [
     "espanyol",
@@ -90,6 +100,7 @@
   },
   {
    "id": 541,
+   "nombre": "Real Madrid",
    "api": "Real Madrid",
    "alias": [
     "r.madrid",
@@ -99,6 +110,7 @@
   },
   {
    "id": 542,
+   "nombre": "Alavés",
    "api": "Alaves",
    "alias": [
     "alavés",
@@ -109,6 +121,7 @@
   },
   {
    "id": 543,
+   "nombre": "Betis",
    "api": "Real Betis",
    "alias": [
     "betis",
@@ -117,6 +130,7 @@
   },
   {
    "id": 544,
+   "nombre": "Deportivo",
    "api": "Deportivo La Coruna",
    "alias": [
     "deportivo",
@@ -129,6 +143,7 @@
   },
   {
    "id": 546,
+   "nombre": "Getafe",
    "api": "Getafe",
    "alias": [
     "getafe"
@@ -136,6 +151,7 @@
   },
   {
    "id": 548,
+   "nombre": "Real Sociedad",
    "api": "Real Sociedad",
    "alias": [
     "r.sociedad",
@@ -145,6 +161,7 @@
   },
   {
    "id": 727,
+   "nombre": "Osasuna",
    "api": "Osasuna",
    "alias": [
     "osasuna"
@@ -152,6 +169,7 @@
   },
   {
    "id": 728,
+   "nombre": "Rayo Vallecano",
    "api": "Rayo Vallecano",
    "alias": [
     "rayo",
@@ -161,6 +179,7 @@
   },
   {
    "id": 797,
+   "nombre": "Elche",
    "api": "Elche",
    "alias": [
     "elche"
@@ -168,6 +187,7 @@
   },
   {
    "id": 4665,
+   "nombre": "Racing Santander",
    "api": "Racing Santander",
    "alias": [
     "racing s.",
@@ -180,6 +200,7 @@
   },
   {
    "id": 534,
+   "nombre": "Las Palmas",
    "api": "Las Palmas",
    "alias": [
     "las palmas",
@@ -189,6 +210,7 @@
   },
   {
    "id": 537,
+   "nombre": "Leganés",
    "api": "Leganes",
    "alias": [
     "leganés",
@@ -197,6 +219,7 @@
   },
   {
    "id": 545,
+   "nombre": "Eibar",
    "api": "Eibar",
    "alias": [
     "eibar"
@@ -204,6 +227,7 @@
   },
   {
    "id": 547,
+   "nombre": "Girona",
    "api": "Girona",
    "alias": [
     "girona"
@@ -211,6 +235,7 @@
   },
   {
    "id": 713,
+   "nombre": "Córdoba",
    "api": "Cordoba",
    "alias": [
     "córdoba",
@@ -219,6 +244,7 @@
   },
   {
    "id": 715,
+   "nombre": "Granada",
    "api": "Granada CF",
    "alias": [
     "granada"
@@ -226,6 +252,7 @@
   },
   {
    "id": 718,
+   "nombre": "Real Oviedo",
    "api": "Oviedo",
    "alias": [
     "r.oviedo",
@@ -236,6 +263,7 @@
   },
   {
    "id": 719,
+   "nombre": "Tenerife",
    "api": "Tenerife",
    "alias": [
     "tenerife"
@@ -243,6 +271,7 @@
   },
   {
    "id": 720,
+   "nombre": "Valladolid",
    "api": "Valladolid",
    "alias": [
     "valladolid",
@@ -252,6 +281,7 @@
   },
   {
    "id": 722,
+   "nombre": "Albacete",
    "api": "Albacete",
    "alias": [
     "albacete"
@@ -259,6 +289,7 @@
   },
   {
    "id": 723,
+   "nombre": "Almería",
    "api": "Almeria",
    "alias": [
     "almería",
@@ -267,6 +298,7 @@
   },
   {
    "id": 724,
+   "nombre": "Cádiz",
    "api": "Cadiz",
    "alias": [
     "cádiz",
@@ -275,6 +307,7 @@
   },
   {
    "id": 731,
+   "nombre": "Sporting",
    "api": "Sporting Gijon",
    "alias": [
     "sporting",
@@ -285,6 +318,7 @@
   },
   {
    "id": 798,
+   "nombre": "Mallorca",
    "api": "Mallorca",
    "alias": [
     "mallorca",
@@ -293,6 +327,7 @@
   },
   {
    "id": 5254,
+   "nombre": "Castellón",
    "api": "Castellón",
    "alias": [
     "castellón",
@@ -301,6 +336,7 @@
   },
   {
    "id": 8157,
+   "nombre": "Andorra",
    "api": "FC Andorra",
    "alias": [
     "andorra",
@@ -309,6 +345,7 @@
   },
   {
    "id": 9580,
+   "nombre": "Burgos",
    "api": "Burgos",
    "alias": [
     "burgos"
@@ -316,6 +353,7 @@
   },
   {
    "id": 9593,
+   "nombre": "Sabadell",
    "api": "Sabadell",
    "alias": [
     "sabadell"
@@ -323,6 +361,7 @@
   },
   {
    "id": 9692,
+   "nombre": "Eldense",
    "api": "Eldense",
    "alias": [
     "eldense"
@@ -330,6 +369,7 @@
   },
   {
    "id": 10139,
+   "nombre": "Ceuta",
    "api": "AD Ceuta FC",
    "alias": [
     "ceuta",
@@ -338,6 +378,7 @@
   },
   {
    "id": 725,
+   "nombre": "Cultural Leonesa",
    "api": "Cultural Leonesa",
    "alias": [
     "cultural",
@@ -347,6 +388,7 @@
   },
   {
    "id": 726,
+   "nombre": "Huesca",
    "api": "Huesca",
    "alias": [
     "huesca"
@@ -354,6 +396,7 @@
   },
   {
    "id": 732,
+   "nombre": "Zaragoza",
    "api": "Zaragoza",
    "alias": [
     "zaragoza",
@@ -363,6 +406,7 @@
   },
   {
    "id": 799,
+   "nombre": "Mirandés",
    "api": "Mirandes",
    "alias": [
     "mirandés",
@@ -371,7 +415,9 @@
   },
   {
    "id": 9571,
+   "nombre": "Celta B",
    "api": "Celta de Vigo II",
+   "filial": true,
    "alias": [
     "celta b",
     "celta fortuna"
@@ -379,7 +425,9 @@
   },
   {
    "id": 9585,
+   "nombre": "Real Sociedad B",
    "api": "Real Sociedad II",
+   "filial": true,
    "alias": [
     "r.sociedad b",
     "real sociedad b",

@@ -43,9 +43,17 @@ HORIZONTE_CUOTAS = timedelta(days=8)       # antes de esto las casas no suelen d
 
 # ---------------------------------------------------------------- equipos
 
+def limpiar_nombre(s: str) -> str:
+    """Quita lo que añade la web de Loterías: 'Valencia (M)', 'Barcelon...', 'Valencia (...'."""
+    s = re.sub(r"\((?:m|f)\)", " ", s or "", flags=re.I)
+    s = re.sub(r"\(\s*(?:\.\.\.|…)?\s*$", " ", s)
+    s = re.sub(r"(?:\.\.\.|…)\s*$", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def normalizar(s: str) -> str:
-    """'AT.MADRID' -> 'at madrid'; 'Málaga' -> 'malaga'."""
-    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode()
+    """'AT.MADRID' -> 'at madrid'; 'Málaga (M)' -> 'malaga'."""
+    s = unicodedata.normalize("NFKD", limpiar_nombre(s)).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
 
 
@@ -54,13 +62,29 @@ class Equipos:
         datos = json.loads(ruta.read_text(encoding="utf-8"))
         self.alias: dict[str, int] = {}
         self.nombre: dict[int, str] = {}
+        self.filiales: set[int] = set()
         for e in datos["equipos"]:
-            self.nombre[e["id"]] = e["api"]
-            for a in [e["api"], *e["alias"]]:
+            self.nombre[e["id"]] = e["nombre"]
+            if e.get("filial"):
+                self.filiales.add(e["id"])
+            for a in [e["nombre"], e["api"], *e["alias"]]:
                 self.alias[normalizar(a)] = e["id"]
 
+    def ids_de(self, nombre: str) -> set[int]:
+        """Ids posibles. Exacto por alias; si no, nombre recortado ('real mad' -> Real Madrid):
+        todos los equipos con un alias que empiece así, sin filiales si hay otro."""
+        n = normalizar(nombre)
+        if n in self.alias:
+            return {self.alias[n]}
+        if len(n) < 3:
+            return set()
+        ids = {i for a, i in self.alias.items() if a.startswith(n)}
+        primeros = ids - self.filiales
+        return primeros or ids
+
     def id_de(self, nombre: str) -> int | None:
-        return self.alias.get(normalizar(nombre))
+        ids = self.ids_de(nombre)
+        return next(iter(ids)) if len(ids) == 1 else None
 
 
 def _tokens(s: str) -> set[str]:
@@ -79,18 +103,18 @@ def parecido(a: str, b: str) -> float:
 def emparejar(local: str, visitante: str, fixtures: list[dict], equipos: Equipos):
     """Devuelve (fixture, metodo) o (None, motivo). Primero por id de equipo (tabla); si un
     equipo no está en la tabla, por parecido del nombre (y avisa para añadir el alias)."""
-    il, iv = equipos.id_de(local), equipos.id_de(visitante)
+    il, iv = equipos.ids_de(local), equipos.ids_de(visitante)
     for f in fixtures:
         h, a = f["teams"]["home"], f["teams"]["away"]
-        if il and iv and h["id"] == il and a["id"] == iv:
+        if il and iv and h["id"] in il and a["id"] in iv:
             return f, "tabla"
     if il and iv:
         return None, "no está entre los partidos consultados"
     mejor, puntos = None, 0.0
     for f in fixtures:
         h, a = f["teams"]["home"], f["teams"]["away"]
-        ok_l = (h["id"] == il) if il else parecido(local, h["name"]) >= 0.5
-        ok_v = (a["id"] == iv) if iv else parecido(visitante, a["name"]) >= 0.5
+        ok_l = (h["id"] in il) if il else parecido(local, h["name"]) >= 0.5
+        ok_v = (a["id"] in iv) if iv else parecido(visitante, a["name"]) >= 0.5
         if ok_l and ok_v:
             p = (1 if il else parecido(local, h["name"])) + (1 if iv else parecido(visitante, a["name"]))
             if p > puntos:

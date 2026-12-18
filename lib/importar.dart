@@ -1,3 +1,4 @@
+import 'equipos.dart';
 import 'models.dart';
 
 /// Resultado de interpretar el texto pegado por el administrador.
@@ -10,138 +11,164 @@ class Importacion {
   bool get conPorcentajes => partidos.any((p) => p.fuentePct == 'lae');
 }
 
-final _num = RegExp(r'^(\d{1,3}(?:[.,]\d+)?)\s*%?$');
-final _separador = RegExp(r'\s+[-–—]\s+|\s*[-–—]\s+|\s+[-–—]\s*|\s+vs\.?\s+', caseSensitive: false);
-final _unaLinea = RegExp(
-    r'^(?:(\d{1,2})\s*[.)\-:]?\s+)?(.+?)\s*(?:[-–—]|\bvs\.?)\s*(.+?)'
-    r'(?:\s+(\d{1,3}(?:[.,]\d+)?)\s*%?\s+(\d{1,3}(?:[.,]\d+)?)\s*%?\s+(\d{1,3}(?:[.,]\d+)?)\s*%?)?\s*$',
-    caseSensitive: false);
+const _letra = r'A-Za-zÁÉÍÓÚÜÑáéíóúüñÀÈÒàèòÇç';
+final _soloNumeros = RegExp(r'^(?:\d{1,3}(?:[.,]\d+)?\s*%?\s*)+$');
+final _numero = RegExp(r'\d{1,3}(?:[.,]\d+)?');
+final _numeroPartido = RegExp(r'^(\d{1,2})(\.)?$');
+final _numerosAlFinal = RegExp(r'((?:\s+\d{1,3}(?:[.,]\d+)?\s*%?)+)\s*$');
+final _numeroDelante = RegExp(r'^(\d{1,2})\s*[.)]?\s+');
+final _separador = RegExp(r'\s+[-–—]\s*|\s*[-–—]\s+|\s+vs\.?\s+', caseSensitive: false);
 
-double? _n(String s) => double.tryParse(s.replaceAll(',', '.'));
+double _n(String s) => double.parse(s.replaceAll(',', '.'));
+List<double> _numeros(String s) => _numero.allMatches(s).map((m) => _n(m[0]!)).toList();
 
-/// Interpreta el texto copiado de la web de Loterías (u otra tabla de la jornada).
-///
-/// Acepta "1 SEVILLA - RACING S. 67% 21% 12%" (una línea por partido) o cada dato
-/// en su línea (número, equipos, porcentajes), que es como suele copiarse en el móvil.
+/// Interpreta el texto copiado de "Pronósticos más apostados" de la web de Loterías
+/// (u otra tabla de la jornada). Formatos aceptados, con o sin texto alrededor:
+///  - una línea por partido: "1. Sevilla (M) - Racing S... 67 21 12"
+///  - cada dato en su línea: "1." / "Sevilla (M) - Racing S..." / "67" / "21" / "12"
+///  - local y visitante en líneas separadas si el partido va numerado
+///  - Pleno al 15 con 8 cifras: goles 0/1/2/M del local y del visitante
+/// Con [equipos], los nombres recortados ("Real Mad...") se muestran completos.
 /// Los partidos con % quedan como "% LAE" y "manual" (el Action no los toca); los que
 /// vienen sin % quedan sin marcar para que el Action calcule el "% estimado".
-Importacion interpretarJornada(String texto) {
+Importacion interpretarJornada(String texto, {Equipos? equipos}) {
   final lineas = texto
       .replaceAll('\t', ' ')
       .split(RegExp(r'\r?\n'))
       .map((l) => l.replaceAll(RegExp(r'\s+'), ' ').trim())
       .where((l) => l.isNotEmpty)
       .toList();
-  final jornada = RegExp(r'jornada\s*(?:n[º°.]?\s*)?(\d{1,2})', caseSensitive: false).firstMatch(texto);
-  final fecha = RegExp(r'\b(\d{1,2}/\d{1,2}/\d{2,4})\b').firstMatch(texto);
-  final titulo = jornada == null
-      ? null
-      : ['Jornada ${jornada[1]}', if (fecha != null) fecha[1]].join(' · ');
+  // Si la numeración lleva punto ("1."), un número suelto sin punto siempre es un %.
+  final conPunto = lineas.any((l) => RegExp(r'^\d{1,2}\.(\s|$)').hasMatch(l));
 
-  // Se prueban las dos formas y se queda la que encuentra más partidos y, a igualdad, más %.
-  int conPct(List<Partido> l) => l.where((p) => p.fuentePct == 'lae').length;
-  final a = _porLineas(lineas), b = _porCeldas(lineas);
-  final partidos =
-      (b.length > a.length || (b.length == a.length && conPct(b) > conPct(a))) ? b : a;
-
-  final avisos = <String>[];
-  if (partidos.length != 15) {
-    avisos.add('He encontrado ${partidos.length} partidos (deberían ser 15).');
-  }
-  for (var i = 0; i < partidos.length; i++) {
-    final p = partidos[i];
-    if (p.fuentePct != 'lae') continue;
-    final suma = p.p1 + p.pX + p.p2;
-    if ((suma - 100).abs() > 3) {
-      avisos.add('Partido ${i + 1}: los % suman ${suma.toStringAsFixed(0)}, no 100.');
-    }
-  }
-  final sinPct = [for (var i = 0; i < partidos.length && i < 14; i++) if (partidos[i].fuentePct != 'lae') i + 1];
-  if (sinPct.isNotEmpty && sinPct.length < partidos.length.clamp(0, 14)) {
-    avisos.add('Sin %: partido${sinPct.length > 1 ? 's' : ''} ${sinPct.join(', ')} '
-        '(se calculará el % estimado).');
-  }
-  return Importacion(titulo, partidos, avisos);
-}
-
-Partido _partido(String local, String visitante, [List<double>? pct]) {
-  final p = Partido(local: _limpiar(local), visitante: _limpiar(visitante));
-  if (pct != null && pct.length == 3) {
-    p
-      ..p1 = pct[0]
-      ..pX = pct[1]
-      ..p2 = pct[2]
-      ..fuentePct = 'lae'
-      ..origenPct = 'Importado'
-      ..manual = true;
-  }
-  return p;
-}
-
-String _limpiar(String s) => s.replaceAll(RegExp(r'^[\d\s.)\-:]+(?=[A-Za-zÁÉÍÓÚÑáéíóúñ])'), '').trim();
-
-/// Una línea por partido.
-List<Partido> _porLineas(List<String> lineas) {
-  final r = <Partido>[];
-  for (final l in lineas) {
-    if (!_separador.hasMatch(l)) continue;
-    final m = _unaLinea.firstMatch(l);
-    if (m == null) continue;
-    final local = m[2]!, visitante = m[3]!;
-    if (!_pareceEquipo(local) || !_pareceEquipo(visitante)) continue;
-    final pct = m[4] == null ? null : [_n(m[4]!)!, _n(m[5]!)!, _n(m[6]!)!];
-    r.add(_partido(local, visitante, pct));
-    if (r.length == 15) break;
-  }
-  return r;
-}
-
-/// Cada dato en su línea: [nº], local, [-], visitante (o "local - visitante"), %1, %X, %2.
-List<Partido> _porCeldas(List<String> lineas) {
-  final r = <Partido>[];
-  var nombres = <String>[];
-  var pct = <double>[];
-
+  final leidos = <_Leido>[];
+  _Leido? actual;
   void cerrar() {
-    if (nombres.length >= 2) r.add(_partido(nombres[0], nombres[1], pct.length >= 3 ? pct.sublist(0, 3) : null));
-    nombres = [];
-    pct = [];
+    if (actual != null && actual!.nombres.length >= 2 && leidos.length < 15) leidos.add(actual!);
+    actual = null;
   }
 
+  int siguiente() => leidos.length + (actual != null && actual!.nombres.length >= 2 ? 2 : 1);
+
   for (final l in lineas) {
-    if (r.length == 15) break;
-    final esNumero = _num.firstMatch(l);
-    if (esNumero != null) {
-      final v = _n(esNumero[1]!)!;
-      // un entero sin % tras completar un partido = número del siguiente partido
-      if (!l.contains('%') && v == v.roundToDouble() && v >= 1 && v <= 15 && nombres.length >= 2 &&
-          (pct.isEmpty || pct.length >= 3)) {
+    if (leidos.length >= 15) break;
+
+    // "[N.] local - visitante [cifras]"
+    final par = _partidoEnLinea(l);
+    if (par != null) {
+      if (actual != null && actual!.nombres.isEmpty) {
+        actual!.nombres.addAll(par.nombres);
+        actual!.numeros.addAll(par.numeros);
+      } else {
         cerrar();
-        continue;
+        actual = par;
       }
-      if (nombres.length >= 2) pct.add(v);
-      if (pct.length == 3) cerrar();
       continue;
     }
-    if (l == '-' || l == '–' || RegExp(r'^[12X]$', caseSensitive: false).hasMatch(l)) continue;
-    if (!_pareceEquipo(l)) continue;
-    if (nombres.length >= 2) cerrar();
-    final partes = l.split(_separador);
-    if (partes.length == 2 && _pareceEquipo(partes[0]) && _pareceEquipo(partes[1])) {
-      nombres = [partes[0], partes[1]];
-    } else {
-      nombres.add(l);
+
+    // Número de partido suelto: "1." (o "1" si la tabla no usa punto)
+    final np = _numeroPartido.firstMatch(l);
+    if (np != null) {
+      final n = int.parse(np[1]!);
+      final completo = actual == null || actual!.numeros.length >= (leidos.length == 14 ? 8 : 3);
+      if (n == siguiente() && (np[2] != null || (!conPunto && completo))) {
+        cerrar();
+        actual = _Leido();
+        continue;
+      }
+    }
+
+    // Cifras: "67" / "67%" / "67 21 12" / "5 47 41 7"
+    if (_soloNumeros.hasMatch(l)) {
+      if (actual != null && actual!.nombres.length >= 2) actual!.numeros.addAll(_numeros(l));
+      continue;
+    }
+
+    // Local y visitante en líneas separadas (solo dentro de un partido numerado)
+    if (actual != null && actual!.nombres.length < 2 && _pareceEquipo(l)) {
+      actual!.nombres.add(l);
     }
   }
   cerrar();
-  return r;
+
+  final partidos = <Partido>[];
+  final avisos = <String>[];
+  for (var i = 0; i < leidos.length; i++) {
+    final r = leidos[i];
+    String nombre(String s) => equipos?.nombre(s) ?? limpiarNombre(s);
+    final p = Partido(local: nombre(r.nombres[0]), visitante: nombre(r.nombres[1]));
+    final x = r.numeros;
+    if (i == 14 && x.length >= 8) {
+      p
+        ..plenoL = x.sublist(0, 4)
+        ..plenoV = x.sublist(4, 8);
+      _marcarLae(p);
+      for (final (lado, g) in [('local', p.plenoL!), ('visitante', p.plenoV!)]) {
+        final suma = g.reduce((a, b) => a + b);
+        if ((suma - 100).abs() > 3) avisos.add('Pleno al 15 ($lado): los % suman ${suma.toStringAsFixed(0)}, no 100.');
+      }
+    } else if (x.length >= 3) {
+      p
+        ..p1 = x[0]
+        ..pX = x[1]
+        ..p2 = x[2];
+      _marcarLae(p);
+      final suma = x[0] + x[1] + x[2];
+      if ((suma - 100).abs() > 3) avisos.add('Partido ${i + 1}: los % suman ${suma.toStringAsFixed(0)}, no 100.');
+    }
+    partidos.add(p);
+  }
+
+  if (partidos.length != 15) avisos.insert(0, 'He encontrado ${partidos.length} partidos (deberían ser 15).');
+  final sinPct = [for (var i = 0; i < partidos.length && i < 14; i++) if (partidos[i].fuentePct != 'lae') i + 1];
+  if (sinPct.isNotEmpty && sinPct.length < partidos.length.clamp(0, 14)) {
+    avisos.add('Sin %: partido${sinPct.length > 1 ? 's' : ''} ${sinPct.join(', ')} (se calculará el % estimado).');
+  }
+  return Importacion(_titulo(texto), partidos, avisos);
+}
+
+class _Leido {
+  final nombres = <String>[];
+  final numeros = <double>[];
+}
+
+void _marcarLae(Partido p) => p
+  ..fuentePct = 'lae'
+  ..origenPct = 'Importado'
+  ..manual = true;
+
+_Leido? _partidoEnLinea(String l) {
+  var resto = l.replaceFirst(_numeroDelante, '');
+  final numeros = <double>[];
+  final fin = _numerosAlFinal.firstMatch(resto);
+  if (fin != null) {
+    numeros.addAll(_numeros(fin[1]!));
+    resto = resto.substring(0, fin.start);
+  }
+  final partes = resto.split(_separador);
+  if (partes.length != 2 || !_pareceEquipo(partes[0]) || !_pareceEquipo(partes[1])) return null;
+  return _Leido()
+    ..nombres.addAll(partes.map((e) => e.trim()))
+    ..numeros.addAll(numeros);
 }
 
 bool _pareceEquipo(String s) {
-  final t = _limpiar(s);
+  final t = limpiarNombre(s);
   if (t.length < 3 || t.length > 40) return false;
-  if (!RegExp(r'[A-Za-zÁÉÍÓÚÑáéíóúñ]{2}').hasMatch(t)) return false;
-  const ruido = ['jornada', 'porcentaje', 'partido', 'apuesta', 'pleno', 'resultado', 'fecha', 'local', 'visitante'];
+  if (!RegExp('[$_letra]{3}').hasMatch(t)) return false;
+  if (RegExp(r'[>|€:=]|\d').hasMatch(t)) return false;
+  const ruido = [
+    'jornada', 'porcentaje', 'partido', 'apuesta', 'apostar', 'pleno', 'resultado', 'fecha', 'local',
+    'visitante', 'total', 'seleccionados', 'millones', 'sencilla', 'condicionada', 'reducida',
+    'pronósticos', 'ver equipos', 'página', 'el juego', 'elige', 'la quiniela', 'primera división',
+  ];
   final low = t.toLowerCase();
-  return !ruido.any((w) => low.startsWith(w));
+  return !ruido.any(low.startsWith);
+}
+
+String? _titulo(String texto) {
+  final j = RegExp(r'jornada\s*(?:n[º°.]?\s*)?(\d{1,2})', caseSensitive: false).firstMatch(texto);
+  if (j == null) return null;
+  final f = RegExp(r'\b(\d{1,2}/\d{1,2}/\d{2,4})\b').firstMatch(texto);
+  return ['Jornada ${j[1]}', if (f != null) f[1]].join(' · ');
 }

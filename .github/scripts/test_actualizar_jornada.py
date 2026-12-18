@@ -53,6 +53,20 @@ class TablaEquipos(unittest.TestCase):
         self.assertEqual(EQ.id_de("RACING S."), EQ.id_de("R. Santander"))
         self.assertEqual(EQ.id_de("Villareal"), 533)
 
+    def test_nombres_recortados_de_la_web_de_loterias(self):
+        # Tal como salen en "Pronósticos más apostados" (jornada 31)
+        web = {"Sevilla (M)": 536, "Racing S...": 4665, "Valencia (...": 532, "Espanyol ...": 540,
+               "Osasuna (...": 727, "Villarreal ...": 533, "Barcelon...": 529, "Real Soci...": 548,
+               "Rayo Vall...": 728, "Málaga (M)": 535, "Celta (M)": 538, "At. Madri...": 530,
+               "Alavés (M)": 542, "Elche (M)": 797, "Deportivo...": 544, "Real Mad...": 541,
+               "Burgos (M)": 9580, "Girona (M)": 547, "Castellón...": 5254, "Granada (...": 715,
+               "Ceuta (M)": 10139, "Eibar (M)": 545, "Sabadell ...": 9593, "Las Palm...": 534,
+               "Sporting ...": 731, "Leganés (...": 537, "Tenerife (...": 719, "R. Oviedo ...": 718,
+               "Athletic ...": 531, "Betis (M)": 543}
+        for n, i in web.items():
+            with self.subTest(n=n):
+                self.assertEqual(EQ.id_de(n), i)
+
     def test_celta_no_se_confunde_con_el_filial(self):
         fx = [fixture(1, 9571, "Celta de Vigo II", 999, "Otro"), fixture(2, 538, "Celta Vigo", 530, "Atletico Madrid")]
         f, como = aj.emparejar("CELTA", "AT.MADRID", fx, EQ)

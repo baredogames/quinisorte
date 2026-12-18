@@ -29,7 +29,7 @@ void main() {
     await t.enterText(find.byKey(const Key('texto')), texto);
     await t.tap(find.byKey(const Key('interpretar')));
     await t.pumpAndSettle();
-    expect(find.text('SEVILLA - RACING S.'), findsOneWidget);
+    expect(find.text('Sevilla - Racing Santander'), findsOneWidget); // nombres de datos/equipos.json
     expect(find.textContaining('3 partidos (deberían ser 15)'), findsOneWidget);
     expect(find.text('Jornada 31'), findsOneWidget); // título detectado
 

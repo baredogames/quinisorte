@@ -51,10 +51,15 @@ class Boleto {
   int get triples => pronosticos.where((p) => p.length == 3).length;
 }
 
-String _pleno(Random r) {
-  // Reparto típico de goles: 1 y 0 son los más frecuentes
-  const pesos = [0.30, 0.37, 0.20, 0.13];
-  String uno() {
+String _pleno(Random r, [Partido? p15]) {
+  // Con los % LAE del Pleno (importados) se usan esos; si no, un reparto típico de goles
+  const tipico = [0.30, 0.37, 0.20, 0.13];
+  List<double> pesos(List<double>? v) {
+    final t = v?.fold<double>(0, (a, b) => a + b) ?? 0;
+    return t > 0 ? v!.map((x) => x / t).toList() : tipico;
+  }
+
+  String uno(List<double> pesos) {
     var t = r.nextDouble();
     for (var i = 0; i < 4; i++) {
       t -= pesos[i];
@@ -62,7 +67,7 @@ String _pleno(Random r) {
     }
     return 'M';
   }
-  return '${uno()}-${uno()}';
+  return '${uno(pesos(p15?.plenoL))}-${uno(pesos(p15?.plenoV))}';
 }
 
 /// Columna sencilla. En la Quiniela el mínimo son 2 apuestas sencillas,
@@ -71,7 +76,7 @@ Boleto sencilla(Jornada j, Criterio c, {int columnas = 2, int? semilla}) {
   final r = Random(semilla);
   final partidos = j.partidos.take(14).toList();
   final cols = List.generate(columnas, (_) => partidos.map((p) => _elegir(p, c, r)).toList());
-  return Boleto(cols.first.map((s) => [s]).toList(), _pleno(r), cols, 'Sencilla');
+  return Boleto(cols.first.map((s) => [s]).toList(), _pleno(r, j.partidos.length > 14 ? j.partidos[14] : null), cols, 'Sencilla');
 }
 
 /// Pronósticos con dobles y triples. Los triples van a los partidos más
@@ -113,7 +118,7 @@ Boleto multiple(Jornada j, int dobles, int triples, Criterio c, {int? semilla}) 
   if (total > 50000) {
     throw ArgumentError('$total apuestas es demasiado. Baja dobles o triples.');
   }
-  return Boleto(pron, _pleno(r), _desarrollar(pron), 'Múltiple');
+  return Boleto(pron, _pleno(r, j.partidos.length > 14 ? j.partidos[14] : null), _desarrollar(pron), 'Múltiple');
 }
 
 /// Reducida: subconjunto de la múltiple que GARANTIZA 13 aciertos si los
@@ -133,7 +138,7 @@ Boleto reducida(Jornada j, int dobles, int triples, Criterio c, {int? semilla}) 
     }
     return col;
   }).toList();
-  return Boleto(pron, _pleno(r), cols, 'Reducida');
+  return Boleto(pron, _pleno(r, j.partidos.length > 14 ? j.partidos[14] : null), cols, 'Reducida');
 }
 
 /// Máximo de combinaciones que se reducen en el móvil.
