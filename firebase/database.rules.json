@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "jornada": {
+      "actual": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email === 'baredogames@baredogames.com' && auth.token.email_verified === true",
+        ".validate": "newData.hasChildren(['titulo', 'partidos', 'actualizado'])"
+      }
+    },
+    "chats": {
+      "$sala": {
+        "mensajes": {
+          ".read": true,
+          ".indexOn": ["t"],
+          "$msg": {
+            ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && data.child('uid').val() === auth.uid && !newData.exists()))",
+            ".validate": "!newData.exists() || (newData.hasChildren(['uid', 'nombre', 'texto', 't']) && newData.child('texto').isString() && newData.child('texto').val().length > 0 && newData.child('texto').val().length <= 500 && newData.child('nombre').isString() && newData.child('nombre').val().length <= 20)"
+          }
+        }
+      }
+    },
+    "reportes": {
+      "$r": {
+        ".write": "auth != null && !data.exists() && newData.child('denuncia').val() === auth.uid"
+      }
+    },
+    "usuarios": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    }
+  }
+}
