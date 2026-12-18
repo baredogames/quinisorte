@@ -1,0 +1,40 @@
+# Publica una jornada completa en Firebase (jornada/actual) desde un JSON.
+# Solo manual. Por defecto SIMULA: valida y muestra la jornada sin escribir nada.
+name: Publicar jornada
+
+on:
+  workflow_dispatch:
+    inputs:
+      jornada:
+        description: 'Jornada en JSON: {"titulo": ..., "conPorcentajes": ..., "partidos": [15 partidos]}'
+        required: true
+        type: string
+      simular:
+        description: "Simular: validar y mostrar sin escribir en Firebase"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: actualizar-jornada   # nunca a la vez que "Actualizar jornada"
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: pip install firebase-admin==7.8.0
+      - name: Publicar jornada
+        env:
+          JORNADA_JSON: ${{ inputs.jornada }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_DATABASE_URL: https://quinisorte-default-rtdb.europe-west1.firebasedatabase.app
+        run: python .github/scripts/publicar_jornada.py ${{ inputs.simular && '--simular' || '' }}
