@@ -1,7 +1,7 @@
 """Prueba de fuentes de la jornada de La Quiniela desde GitHub Actions.
 
 Solo LEE las fuentes y escribe un informe. No escribe en Firebase y no usa claves.
-Loterías y Apuestas NO se consulta (nos bloquea y no se usa como fuente).
+Loterías y Apuestas solo se consulta como diagnóstico (¿bloquea?); NO es fuente de datos.
 
 Uso local:  python .github/scripts/probar_fuentes.py
 """
@@ -10,6 +10,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -86,10 +87,36 @@ def dondeverlo():
     return f"jornada {jornada[1] if jornada else '?'}", partidos, False, seg
 
 
+def loteriasyapuestas_diagnostico():
+    """SOLO diagnóstico: ver si LAE bloquea también desde GitHub. No es una fuente de datos."""
+    url = "https://www.loteriasyapuestas.es/servicios/proximosv3?game_id=LAQU&num=1"
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0 Safari/537.36",
+        "Accept": "application/json, text/plain, */*",
+        "Referer": "https://www.loteriasyapuestas.es/es/la-quiniela",
+    })
+    t = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=25) as r:
+            cuerpo = r.read().decode("utf-8", errors="replace")
+            estado = r.status
+    except urllib.error.HTTPError as e:
+        cuerpo = e.read().decode("utf-8", errors="replace")
+        estado = e.code
+    seg = time.time() - t
+    es_json = cuerpo.lstrip()[:1] in ("[", "{")
+    bloqueo = re.search(r"captcha|access denied|forbidden|blocked|incapsula|akamai|cloudflare", cuerpo, re.I)
+    resumen = f"HTTP {estado}, {'JSON' if es_json else 'HTML/otro'}, {len(cuerpo)} bytes"
+    if bloqueo:
+        resumen += f", señal de bloqueo: '{bloqueo[0]}'"
+    return f"diagnóstico: {resumen}", [], False, seg
+
+
 FUENTES = [
     ("eduardolosilla.es (API XML)", eduardolosilla),
     ("quiniela15.com", quiniela15),
     ("dondeverlo.com", dondeverlo),
+    ("loteriasyapuestas.es (solo diagnóstico)", loteriasyapuestas_diagnostico),
 ]
 
 
