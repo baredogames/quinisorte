@@ -67,6 +67,32 @@ void main() {
     expect(find.text('Columna real hasta ahora: X'), findsOneWidget);
   });
 
+  testWidgets('con directo/ vacío avisa de que no hay partidos en juego (sin error)', (t) async {
+    final fb = DirectoFalso();
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: PartidosVista(jornada: jornada(), escuchar: fb.escuchar))));
+    expect(find.text('No hay partidos en juego ahora mismo'), findsOneWidget);
+    fb.emitir(1570487, null); // directo/ vacío
+    await t.pump();
+    await t.pump(); // el dato llega en el fotograma siguiente
+    expect(find.text('No hay partidos en juego ahora mismo'), findsOneWidget);
+    expect(find.textContaining('No se pudo'), findsNothing);
+    expect(find.text('Espanyol - Celta'), findsOneWidget); // la lista sigue visible
+
+    fb.emitir(1570487, conEstado('2H', 60, 0, 0));
+    await t.pump();
+    await t.pump(); // el dato llega en el fotograma siguiente
+    expect(find.text('No hay partidos en juego ahora mismo'), findsNothing);
+    fb.emitir(1570487, conEstado('FT', 90, 0, 0));
+    await t.pump();
+    await t.pump(); // el dato llega en el fotograma siguiente
+    expect(find.text('No hay partidos en juego ahora mismo'), findsOneWidget);
+  });
+
+  test('datos raros en directo/ no rompen la app', () {
+    expect(Directo.desdeFirebase('basura'), isNull);
+    expect(Directo.desdeFirebase({'fixture': 3}), isNull);
+  });
+
   testWidgets('el detalle muestra marcador, incidencias y estadísticas en directo', (t) async {
     final fb = DirectoFalso();
     final p = jornada().partidos.first;

@@ -84,7 +84,18 @@ class _PartidosVistaState extends State<PartidosVista> {
   Widget build(BuildContext context) {
     final ps = widget.jornada.partidos;
     final aciertos = <String>[];
+    final nadaEnJuego = !info.values.any((d) => d.enJuego);
     return ListView(children: [
+      if (nadaEnJuego && error == null)
+        const Padding(
+          key: Key('sinDirecto'),
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Row(children: [
+            Icon(Icons.sports_soccer, size: 20, color: Colors.grey),
+            SizedBox(width: 8),
+            Expanded(child: Text('No hay partidos en juego ahora mismo', style: TextStyle(color: Colors.grey))),
+          ]),
+        ),
       if (error != null)
         Padding(
           padding: const EdgeInsets.all(12),

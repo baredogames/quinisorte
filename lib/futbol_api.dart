@@ -13,8 +13,12 @@ class Directo {
 
   /// Convierte lo leído de Firebase (mapas sin tipo) en un InfoPartido.
   static InfoPartido? desdeFirebase(Object? valor) {
-    if (valor == null) return null;
-    return InfoPartido.fromJson(jsonDecode(jsonEncode(valor)) as Map<String, dynamic>);
+    if (valor is! Map) return null;
+    try {
+      return InfoPartido.fromJson(jsonDecode(jsonEncode(valor)) as Map<String, dynamic>);
+    } catch (_) {
+      return null; // datos incompletos: mejor no mostrar nada que dar error
+    }
   }
 }
 
