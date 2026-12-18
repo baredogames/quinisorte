@@ -24,6 +24,7 @@ import os
 import re
 import sys
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -156,9 +157,24 @@ def necesita_cuotas(p: dict, ahora: datetime) -> tuple[bool, str]:
 
 # ---------------------------------------------------------------- servicios
 
+def limpiar_clave(clave: str) -> str:
+    """Quita espacios y comillas que se cuelan al pegar el secreto."""
+    return (clave or "").strip().strip("\"'").strip()
+
+
+def describir_clave(clave: str) -> str:
+    """Comprueba el formato SIN mostrar la clave (solo longitud y tipo de caracteres)."""
+    if not clave:
+        return "vacía"
+    hexa = re.fullmatch(r"[0-9a-fA-F]+", clave) is not None
+    ok = hexa and len(clave) == 32
+    return (f"{len(clave)} caracteres, {'solo hexadecimales' if hexa else 'con caracteres no hexadecimales'}"
+            f" → {'formato correcto' if ok else 'FORMATO RARO: revisa el secreto APIFOOTBALL_KEY'}")
+
+
 class ApiFootball:
     def __init__(self, clave: str):
-        self.clave = clave
+        self.clave = limpiar_clave(clave)
         self.peticiones = 0
 
     def get(self, ruta: str, **q) -> list[dict]:
@@ -167,8 +183,16 @@ class ApiFootball:
         url = f"{API}/{ruta}?{urllib.parse.urlencode(q)}"
         req = urllib.request.Request(url, headers={"x-apisports-key": self.clave})
         self.peticiones += 1
-        with urllib.request.urlopen(req, timeout=30) as r:
-            d = json.load(r)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                d = json.load(r)
+        except urllib.error.HTTPError as e:
+            cuerpo = e.read().decode("utf-8", errors="replace")
+            try:
+                detalle = json.loads(cuerpo).get("errors")
+            except ValueError:
+                detalle = cuerpo[:200]
+            raise RuntimeError(f"API-Football respondió HTTP {e.code} en /{ruta}: {detalle}") from None
         if d.get("errors"):
             raise RuntimeError(f"API-Football: {d['errors']}")
         return d.get("response", [])
@@ -318,6 +342,7 @@ def main():
     log(f"Jornada: {jornada.get('titulo')}")
 
     api = ApiFootball(os.environ.get("APIFOOTBALL_KEY", ""))
+    log(f"Clave de API-Football: {describir_clave(api.clave)}")
     cambios = procesar(jornada, api, Equipos(), datetime.now(timezone.utc), log)
     log(f"Peticiones a API-Football en esta ejecución: {api.peticiones}")
     log(f"Campos a cambiar: {len(cambios)}")

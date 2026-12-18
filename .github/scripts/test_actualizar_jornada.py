@@ -98,6 +98,15 @@ class CuandoConsultar(unittest.TestCase):
         self.assertFalse(self.caso(estimadoIntento=aj.ms(AHORA - timedelta(hours=1))))
 
 
+class Clave(unittest.TestCase):
+    def test_limpia_y_describe_sin_mostrarla(self):
+        k = "0123456789abcdef0123456789abcdef"
+        self.assertEqual(aj.limpiar_clave(f' "{k}"\n'), k)
+        self.assertIn("formato correcto", aj.describir_clave(k))
+        self.assertIn("FORMATO RARO", aj.describir_clave("APIFOOTBALL_KEY=" + k))
+        self.assertNotIn(k, aj.describir_clave(k))
+
+
 class Proceso(unittest.TestCase):
     def test_sin_nada_que_hacer_no_gasta_peticiones(self):
         j = {"partidos": [
