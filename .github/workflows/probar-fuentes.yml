@@ -1,0 +1,21 @@
+# Prueba manual de las fuentes de la jornada (solo lectura, sin claves, no escribe en Firebase).
+# Se lanza a mano desde GitHub: pestaña Actions -> "Probar fuentes de la jornada" -> Run workflow.
+name: Probar fuentes de la jornada
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probar fuentes
+        run: python .github/scripts/probar_fuentes.py
