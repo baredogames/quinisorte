@@ -1,0 +1,45 @@
+# Completa la jornada publicada con API-Football: fixture_id de cada partido y "% estimado"
+# a partir de las cuotas 1X2. No toca los partidos marcados como "manual" ni los que tienen % LAE.
+#
+# Secrets necesarios (Settings -> Secrets and variables -> Actions):
+#   APIFOOTBALL_KEY           clave de API-Football
+#   FIREBASE_SERVICE_ACCOUNT  JSON completo de la cuenta de servicio de Firebase
+#
+# De momento solo se lanza a mano (Actions -> "Actualizar jornada" -> Run workflow).
+# La ejecución programada se activará cuando la primera ejecución real haya ido bien.
+name: Actualizar jornada
+
+on:
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: "Simular: mostrar qué cambiaría sin escribir en Firebase"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: actualizar-jornada
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: pip install firebase-admin==7.8.0
+      - name: Tests
+        run: python -m unittest discover -s .github/scripts
+      - name: Actualizar jornada
+        env:
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_DATABASE_URL: https://quinisorte-default-rtdb.europe-west1.firebasedatabase.app
+        run: python .github/scripts/actualizar_jornada.py ${{ inputs.simular && '--simular' || '' }}

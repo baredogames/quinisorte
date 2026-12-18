@@ -8,6 +8,7 @@ import 'anuncios.dart';
 import 'cuenta.dart';
 import 'firebase_options.dart';
 import 'futbol_api.dart';
+import 'importar_vista.dart';
 import 'jornada_vista.dart';
 import 'models.dart';
 import 'partidos_vista.dart';
@@ -135,11 +136,14 @@ class _InicioState extends State<Inicio> {
     if (mounted) setState(() => cargando = false);
   }
 
-  Future<void> _publicar() async {
+  Future<void> _publicar() =>
+      _publicarCon(() => JornadaRemota.publicar(jornada!), 'Jornada publicada para todos los usuarios.');
+
+  Future<void> _publicarCon(Future<void> Function() escritura, String ok) async {
     try {
-      await JornadaRemota.publicar(jornada!);
+      await escritura();
       publicada = true;
-      _aviso('Jornada publicada para todos los usuarios.');
+      _aviso(ok);
     } catch (e) {
       // Antes salía en un aviso de 4 segundos que pasaba desapercibido
       await _errorDialogo('No se pudo publicar', e);
@@ -168,6 +172,10 @@ class _InicioState extends State<Inicio> {
         ]),
         actions: [
           if (esAdmin) ...[
+            IconButton(
+                icon: const Icon(Icons.content_paste),
+                tooltip: 'Importar jornada (pegar de Loterías)',
+                onPressed: cargando ? null : _importar),
             IconButton(
                 icon: const Icon(Icons.download),
                 tooltip: 'Bajar de Loterías (sin publicar)',
@@ -240,11 +248,30 @@ class _InicioState extends State<Inicio> {
       if (!await mostrarEditorPartido(context, p)) return;
       setState(() => jornada!.conPorcentajes = true);
       await QuinielaApi.guardar(jornada!);
-      // Si ya estaba publicada, el cambio se publica al momento
-      if (publicada) await _publicar();
+      // Si ya estaba publicada, se publica al momento solo este partido
+      if (publicada) {
+        await _publicarCon(() => JornadaRemota.publicarPartido(jornada!, jornada!.partidos.indexOf(p)),
+            'Partido publicado.');
+      }
     } catch (e) {
       await _errorDialogo('No se pudo editar el partido', e);
     }
+  }
+
+  Future<void> _importar() async {
+    final j = await Navigator.push<Jornada>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => ImportarJornadaVista(esAdmin: esAdmin, publicar: JornadaRemota.publicar)),
+    );
+    if (j == null || !mounted) return;
+    await QuinielaApi.guardar(j);
+    setState(() {
+      jornada = j;
+      publicada = true;
+      pestana = 0;
+    });
+    _aviso('Jornada importada y publicada.');
   }
 
   Future<void> _editarTitulo() async {
@@ -253,7 +280,7 @@ class _InicioState extends State<Inicio> {
       if (t == null) return;
       setState(() => jornada!.titulo = t);
       await QuinielaApi.guardar(jornada!);
-      if (publicada) await _publicar();
+      if (publicada) await _publicarCon(() => JornadaRemota.publicarTitulo(t), 'Título publicado.');
     } catch (e) {
       await _errorDialogo('No se pudo cambiar el título', e);
     }

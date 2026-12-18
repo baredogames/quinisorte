@@ -7,7 +7,24 @@ class Partido {
   double p1; // % apostado al 1
   double pX; // % apostado a la X
   double p2; // % apostado al 2
-  int? idApi; // id del partido en API-Football (opcional, lo fija el administrador)
+  int? idApi; // fixture_id de API-Football (lo pone el Action o el administrador)
+
+  /// De dónde salen p1/pX/p2: 'lae' (lo apostado en La Quiniela) o 'estimado'
+  /// (cuotas de casas de apuestas vía API-Football). null = sin dato de origen.
+  String? fuentePct;
+
+  /// Detalle del origen, p. ej. "API-Football · media de 6 casas" o "Importado".
+  String? origenPct;
+
+  /// Editado o importado a mano: el Action no cambia sus % (ni su id si ya lo tiene).
+  bool manual;
+
+  /// Fecha y hora del partido (ISO 8601), la pone el Action.
+  String? fecha;
+
+  /// Campos internos del Action (se conservan al publicar desde la app).
+  int? estimadoT;
+  int? estimadoIntento;
 
   Partido({
     required this.local,
@@ -16,7 +33,16 @@ class Partido {
     this.pX = 33.3,
     this.p2 = 33.4,
     this.idApi,
+    this.fuentePct,
+    this.origenPct,
+    this.manual = false,
+    this.fecha,
+    this.estimadoT,
+    this.estimadoIntento,
   });
+
+  bool get esLae => fuentePct == 'lae';
+  bool get esEstimado => fuentePct == 'estimado';
 
   /// Probabilidades normalizadas (suman 1) en orden 1, X, 2.
   Map<String, double> get probs {
@@ -35,8 +61,20 @@ class Partido {
   double get incertidumbre =>
       probs.values.where((p) => p > 0).fold(0.0, (s, p) => s - p * log(p));
 
-  Map<String, dynamic> toJson() =>
-      {'local': local, 'visitante': visitante, 'p1': p1, 'pX': pX, 'p2': p2, if (idApi != null) 'idApi': idApi};
+  Map<String, dynamic> toJson() => {
+        'local': local,
+        'visitante': visitante,
+        'p1': p1,
+        'pX': pX,
+        'p2': p2,
+        if (idApi != null) 'idApi': idApi,
+        if (fuentePct != null) 'fuentePct': fuentePct,
+        if (origenPct != null) 'origenPct': origenPct,
+        if (manual) 'manual': true,
+        if (fecha != null) 'fecha': fecha,
+        if (estimadoT != null) 'estimadoT': estimadoT,
+        if (estimadoIntento != null) 'estimadoIntento': estimadoIntento,
+      };
 
   factory Partido.fromJson(Map<String, dynamic> j) => Partido(
         local: j['local'] ?? '',
@@ -45,6 +83,12 @@ class Partido {
         pX: _num(j['pX']) ?? 33.3,
         p2: _num(j['p2']) ?? 33.4,
         idApi: _num(j['idApi'])?.toInt(),
+        fuentePct: j['fuentePct'] as String?,
+        origenPct: j['origenPct'] as String?,
+        manual: j['manual'] == true,
+        fecha: j['fecha'] as String?,
+        estimadoT: _num(j['estimadoT'])?.toInt(),
+        estimadoIntento: _num(j['estimadoIntento'])?.toInt(),
       );
 
   static double? _num(dynamic v) =>

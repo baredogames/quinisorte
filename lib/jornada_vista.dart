@@ -62,6 +62,15 @@ class VistaJornada extends StatelessWidget {
           padding: EdgeInsets.all(8),
           child: Text('Los % de apuestas de esta jornada aún no están disponibles.'),
         ),
+      if (j.partidos.any((p) => p.esEstimado))
+        const Padding(
+          key: Key('leyendaFuentes'),
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+              '% LAE: lo apostado en La Quiniela · % estimado: probabilidad según las cuotas '
+              'de las casas de apuestas (no es lo apostado).',
+              style: TextStyle(fontSize: 11)),
+        ),
       ListTile(
         key: const Key('tituloJornada'),
         title: Text(j.titulo, style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -80,7 +89,16 @@ class VistaJornada extends StatelessWidget {
                   radius: 14,
                   child: Text(i == 14 ? 'P15' : '${i + 1}', style: const TextStyle(fontSize: 11))),
               title: Text('${p.local} - ${p.visitante}'),
-              subtitle: i == 14 ? const Text('Pleno al 15') : BarraPorcentajes(p),
+              subtitle: i == 14
+                  ? Text('Pleno al 15${p.fuentePct == null ? '' : ' · ${etiquetaFuente(p)}'}')
+                  : Row(children: [
+                      Expanded(child: BarraPorcentajes(p)),
+                      if (p.fuentePct != null || (esAdmin && p.manual)) ...[
+                        const SizedBox(width: 6),
+                        Text(etiquetaFuente(p, admin: esAdmin),
+                            key: Key('fuente$i'), style: const TextStyle(fontSize: 10)),
+                      ],
+                    ]),
               trailing: esAdmin ? const Icon(Icons.edit, size: 18) : null,
               onTap: esAdmin && onEditarPartido != null ? () => onEditarPartido!(p) : null,
             );
@@ -89,6 +107,13 @@ class VistaJornada extends StatelessWidget {
       ),
     ]);
   }
+}
+
+/// "% LAE", "% estimado" y, para el administrador, "· manual".
+String etiquetaFuente(Partido p, {bool admin = false}) {
+  final f = switch (p.fuentePct) { 'lae' => '% LAE', 'estimado' => '% estimado', _ => '' };
+  final m = admin && p.manual ? (f.isEmpty ? 'manual' : ' · manual') : '';
+  return '$f$m';
 }
 
 class BarraPorcentajes extends StatelessWidget {
@@ -128,6 +153,8 @@ Future<bool> mostrarEditorPartido(BuildContext context, Partido p) async {
   final c2 = TextEditingController(text: p.p2.toStringAsFixed(1));
   final ci = TextEditingController(text: p.idApi?.toString() ?? '');
   String? aviso;
+  var fuente = p.fuentePct ?? 'lae';
+  var manual = true; // lo que edita el administrador queda protegido por defecto
   InputDecoration d(String l) => InputDecoration(labelText: l);
 
   final ok = await showDialog<bool>(
@@ -145,6 +172,24 @@ Future<bool> mostrarEditorPartido(BuildContext context, Partido p) async {
                   controller: c,
                   decoration: d(l),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+            const SizedBox(height: 12),
+            SegmentedButton<String>(
+              key: const Key('fuentePct'),
+              segments: const [
+                ButtonSegment(value: 'lae', label: Text('% LAE')),
+                ButtonSegment(value: 'estimado', label: Text('% estimado')),
+              ],
+              selected: {fuente},
+              onSelectionChanged: (v) => setD(() => fuente = v.first),
+            ),
+            CheckboxListTile(
+              key: const Key('manual'),
+              contentPadding: EdgeInsets.zero,
+              value: manual,
+              onChanged: (v) => setD(() => manual = v ?? true),
+              title: const Text('Manual'),
+              subtitle: const Text('La actualización automática no cambiará este partido'),
+            ),
             TextField(
                 key: const Key('idApi'),
                 controller: ci,
@@ -192,7 +237,16 @@ Future<bool> mostrarEditorPartido(BuildContext context, Partido p) async {
   p.p1 = leerNumero(c1.text)!;
   p.pX = leerNumero(cx.text)!;
   p.p2 = leerNumero(c2.text)!;
-  p.idApi = int.tryParse(ci.text.trim());
+  final idNuevo = int.tryParse(ci.text.trim());
+  if (idNuevo != p.idApi) p.fecha = null; // el Action volverá a poner la fecha del partido nuevo
+  p.idApi = idNuevo;
+  p.fuentePct = fuente;
+  p.manual = manual;
+  if (manual) {
+    p.origenPct = 'Editado a mano';
+  } else {
+    p.estimadoT = null; // que el Action lo recalcule en su próxima pasada
+  }
   return true;
 }
 

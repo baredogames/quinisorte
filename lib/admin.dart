@@ -32,8 +32,28 @@ class JornadaRemota {
     return Jornada.fromJson(m);
   }
 
-  /// Publica la jornada para todos. Lanza excepción si no eres el administrador.
-  static Future<void> publicar(Jornada j) async {
+  /// Publica la jornada entera para todos. Lanza excepción si no eres el administrador.
+  static Future<void> publicar(Jornada j) => _escribir((r) => r.set({
+        ...j.toJson(),
+        'actualizado': ServerValue.timestamp,
+      }));
+
+  /// Publica solo un partido (y el título), sin pisar lo que el Action haya
+  /// escrito en los demás partidos mientras tanto.
+  static Future<void> publicarPartido(Jornada j, int indice) => _escribir((r) => r.update({
+        'partidos/$indice': j.partidos[indice].toJson(),
+        'titulo': j.titulo,
+        'conPorcentajes': j.conPorcentajes,
+        'actualizado': ServerValue.timestamp,
+      }));
+
+  /// Cambia solo el título de la jornada publicada.
+  static Future<void> publicarTitulo(String titulo) => _escribir((r) => r.update({
+        'titulo': titulo,
+        'actualizado': ServerValue.timestamp,
+      }));
+
+  static Future<void> _escribir(Future<void> Function(DatabaseReference r) escritura) async {
     final u = FirebaseAuth.instance.currentUser;
     if (!esAdmin) throw Exception('Solo $correoAdmin puede publicar la jornada.');
     await u!.reload();
@@ -43,10 +63,7 @@ class JornadaRemota {
           '$correoAdmin: ábrelo, cierra sesión y vuelve a entrar.');
     }
     try {
-      await _ref.set({
-        ...j.toJson(),
-        'actualizado': ServerValue.timestamp,
-      });
+      await escritura(_ref);
     } on FirebaseException catch (e) {
       if (e.code == 'permission-denied') {
         throw Exception('Firebase ha rechazado la escritura (permiso denegado). Revisa que las '

@@ -116,4 +116,60 @@ void main() {
     expect(j.partidos[0].p1, 50);
     expect(j.partidos[1].idApi, 123);
   });
+
+  testWidgets('al guardar queda marcado como manual con el origen elegido', (t) async {
+    final j = Jornada.demo();
+    j.partidos[2]
+      ..fuentePct = 'estimado'
+      ..estimadoT = 123;
+    await _montar(t, j, admin: true);
+    await t.tap(find.byKey(const Key('partido2')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('% LAE').last);
+    await t.pump();
+    await t.ensureVisible(find.byKey(const Key('guardar')));
+    await t.tap(find.byKey(const Key('guardar')));
+    await t.pumpAndSettle();
+    final p = j.partidos[2];
+    expect([p.manual, p.fuentePct, p.origenPct], [true, 'lae', 'Editado a mano']);
+    expect(find.text('% LAE · manual'), findsOneWidget);
+  });
+
+  testWidgets('desmarcar "Manual" deja que el Action lo recalcule', (t) async {
+    final j = Jornada.demo();
+    j.partidos[0]
+      ..manual = true
+      ..fuentePct = 'estimado'
+      ..estimadoT = 123;
+    await _montar(t, j, admin: true);
+    await t.tap(find.byKey(const Key('partido0')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('manual')));
+    await t.pump();
+    await t.ensureVisible(find.byKey(const Key('guardar')));
+    await t.tap(find.byKey(const Key('guardar')));
+    await t.pumpAndSettle();
+    expect([j.partidos[0].manual, j.partidos[0].estimadoT], [false, null]);
+  });
+
+  testWidgets('el usuario ve "% LAE" o "% estimado" y la leyenda', (t) async {
+    final j = Jornada.demo();
+    j.partidos[0].fuentePct = 'lae';
+    j.partidos[1]
+      ..fuentePct = 'estimado'
+      ..manual = true;
+    await _montar(t, j, admin: false);
+    expect(find.byKey(const Key('leyendaFuentes')), findsOneWidget);
+    expect(find.text('% LAE'), findsOneWidget);
+    expect(find.text('% estimado'), findsOneWidget); // "manual" solo lo ve el administrador
+  });
+
+  test('publicar desde la app conserva los campos que escribe el Action', () {
+    final datos = {
+      'local': 'Sevilla', 'visitante': 'Racing', 'p1': 62.0, 'pX': 20.7, 'p2': 17.3, 'idApi': 1570501,
+      'fuentePct': 'estimado', 'origenPct': 'API-Football · media de 6 casas', 'manual': true,
+      'fecha': '2026-12-19T14:00:00+01:00', 'estimadoT': 1797620000000, 'estimadoIntento': 1797610000000,
+    };
+    expect(Partido.fromJson(datos).toJson(), datos);
+  });
 }
