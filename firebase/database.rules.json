@@ -7,6 +7,10 @@
         ".validate": "newData.hasChildren(['titulo', 'partidos', 'actualizado'])"
       }
     },
+    "directo": {
+      ".read": true,
+      ".write": false
+    },
     "chats": {
       "$sala": {
         "mensajes": {

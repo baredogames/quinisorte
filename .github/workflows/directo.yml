@@ -1,0 +1,48 @@
+# Marcadores en directo: API-Football -> Firebase (directo/{fixture_id}).
+# Solo pide datos si hay partidos de la jornada a punto de empezar o en juego
+# (1 petición por minuto para todos ellos); si no, termina sin gastar nada.
+#
+# De momento solo se lanza a mano (Actions -> "Directo" -> Run workflow).
+# La ejecución programada se activará cuando se publique la versión de la app que
+# lee el directo de Firebase.
+name: Directo
+
+on:
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: "Simular: una sola vuelta, sin escribir en Firebase"
+        type: boolean
+        default: true
+      minutos:
+        description: "Minutos máximos de ejecución (máx. 340)"
+        type: number
+        default: 340
+
+permissions:
+  contents: read
+
+concurrency:
+  group: directo
+  cancel-in-progress: false
+
+jobs:
+  directo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: pip install firebase-admin==7.8.0
+      - name: Tests
+        run: python -m unittest discover -s .github/scripts
+      - name: Directo
+        env:
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_DATABASE_URL: https://quinisorte-default-rtdb.europe-west1.firebasedatabase.app
+          MINUTOS: ${{ inputs.minutos }}
+        run: python .github/scripts/directo.py --minutos "$MINUTOS" ${{ inputs.simular && '--simular' || '' }}

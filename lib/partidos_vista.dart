@@ -4,114 +4,128 @@ import 'chat_vista.dart';
 import 'futbol_api.dart';
 import 'models.dart';
 
-/// Pestaña "En directo": marcador de los 15 partidos de la Quiniela.
+/// Fuente de los datos en directo (en la app, Firebase; en los tests, una falsa).
+typedef EscucharPartido = Stream<InfoPartido?> Function(int id);
+
+/// "sáb 19/12 14:00"
+String fechaCorta(DateTime f) {
+  const dias = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
+  return '${dias[f.weekday - 1]} ${f.day}/${f.month} ${f.hour}:${f.minute.toString().padLeft(2, '0')}';
+}
+
+/// Pestaña "En directo": marcador de los 15 partidos de la Quiniela, en tiempo real.
 class PartidosVista extends StatefulWidget {
   final Jornada jornada;
-  const PartidosVista({super.key, required this.jornada});
+  final EscucharPartido escuchar;
+  const PartidosVista({super.key, required this.jornada, this.escuchar = Directo.escuchar});
   @override
   State<PartidosVista> createState() => _PartidosVistaState();
 }
 
 class _PartidosVistaState extends State<PartidosVista> {
-  List<int?> ids = [];
-  Map<int, InfoPartido> info = {};
+  final info = <int, InfoPartido>{};
+  final _subs = <StreamSubscription>[];
   String? error;
-  bool cargando = false;
-  Timer? timer;
+
+  List<int?> get ids => widget.jornada.partidos.map((p) => p.idApi).toList();
 
   @override
   void initState() {
     super.initState();
-    _cargar();
+    _suscribir();
+  }
+
+  @override
+  void didUpdateWidget(PartidosVista old) {
+    super.didUpdateWidget(old);
+    if (old.jornada != widget.jornada) _suscribir();
+  }
+
+  void _suscribir() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _subs.clear();
+    info.clear();
+    for (final id in ids.whereType<int>().toSet()) {
+      _subs.add(widget.escuchar(id).listen((d) {
+        if (!mounted) return;
+        setState(() => d == null ? info.remove(id) : info[id] = d);
+      }, onError: (e) {
+        if (mounted) setState(() => error = 'No se pudo leer el directo ($e).');
+      }));
+    }
   }
 
   @override
   void dispose() {
-    timer?.cancel();
+    for (final s in _subs) {
+      s.cancel();
+    }
     super.dispose();
   }
 
-  Future<void> _cargar({bool forzar = false}) async {
-    if (cargando) return;
-    setState(() {
-      cargando = true;
-      error = null;
-    });
-    try {
-      ids = await FutbolApi.emparejar(widget.jornada, forzar: forzar);
-      final lista = await FutbolApi.detalles(ids.whereType<int>().toList());
-      info = {for (final p in lista) p.id: p};
-    } catch (e) {
-      error = '$e'.replaceFirst('Exception: ', '');
-    }
-    if (!mounted) return;
-    setState(() => cargando = false);
-    // Si hay partidos en juego, se actualiza cada 60 s
-    timer?.cancel();
-    if (info.values.any((p) => p.enJuego)) {
-      timer = Timer(const Duration(seconds: 60), _cargar);
-    }
-  }
-
   String _sala(int i) {
-    final id = i < ids.length ? ids[i] : null;
+    final id = ids[i];
     if (id != null) return 'f$id';
     final p = widget.jornada.partidos[i];
     return 'q_${p.local}_${p.visitante}'.toLowerCase().replaceAll(RegExp(r'[^a-z0-9_]'), '');
+  }
+
+  String _subtitulo(Partido p, InfoPartido? d) {
+    if (d != null && d.empezado) return d.estadoTexto;
+    if (d != null && d.estado != 'NS' && d.estado != 'TBD') return d.estadoTexto; // aplazado, cancelado…
+    final f = d?.fecha ?? (p.fecha == null ? null : DateTime.tryParse(p.fecha!)?.toLocal());
+    if (f != null) return fechaCorta(f);
+    return p.idApi == null ? 'Sin datos del partido' : '';
   }
 
   @override
   Widget build(BuildContext context) {
     final ps = widget.jornada.partidos;
     final aciertos = <String>[];
-    return RefreshIndicator(
-      onRefresh: () => _cargar(forzar: true),
-      child: ListView(children: [
-        if (cargando) const LinearProgressIndicator(),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text('$error\nPuedes seguir usando el chat de cada partido.',
-                style: const TextStyle(color: Colors.red)),
-          ),
-        for (var i = 0; i < ps.length; i++)
-          () {
-            final id = i < ids.length ? ids[i] : null;
-            final d = id == null ? null : info[id];
-            final s = i == 14 ? d?.pleno : d?.signo;
-            if (s != null) aciertos.add(s);
-            return ListTile(
-              leading: CircleAvatar(
-                radius: 16,
-                backgroundColor: d?.enJuego == true ? Colors.red : null,
-                child: Text(i == 14 ? 'P15' : '${i + 1}', style: const TextStyle(fontSize: 11)),
-              ),
-              title: Text('${ps[i].local} - ${ps[i].visitante}'),
-              subtitle: Text(d == null
-                  ? (id == null ? 'Sin datos del partido' : '')
-                  : d.empezado
-                      ? d.estadoTexto
-                      : '${d.fecha.day}/${d.fecha.month} ${d.fecha.hour}:${d.fecha.minute.toString().padLeft(2, '0')}'),
-              trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                if (d != null && d.empezado)
-                  Text('${d.golesLocal} - ${d.golesVisitante}',
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                if (s != null) Text(i == 14 ? s : 'Signo $s', style: const TextStyle(fontSize: 11)),
-              ]),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => DetallePartido(partido: ps[i], id: id, salaId: _sala(i))),
-              ),
-            );
-          }(),
+    return ListView(children: [
+      if (error != null)
         Padding(
           padding: const EdgeInsets.all(12),
-          child: Text('Columna real hasta ahora: ${aciertos.join(' ')}',
-              style: const TextStyle(fontFamily: 'monospace')),
+          child: Text('$error\nPuedes seguir usando el chat de cada partido.',
+              style: const TextStyle(color: Colors.red)),
         ),
-      ]),
-    );
+      for (var i = 0; i < ps.length; i++)
+        () {
+          final id = ids[i];
+          final d = id == null ? null : info[id];
+          final s = i == 14 ? d?.pleno : d?.signo;
+          if (s != null) aciertos.add(s);
+          return ListTile(
+            key: Key('directo$i'),
+            leading: CircleAvatar(
+              radius: 16,
+              backgroundColor: d?.enJuego == true ? Colors.red : null,
+              child: Text(i == 14 ? 'P15' : '${i + 1}', style: const TextStyle(fontSize: 11)),
+            ),
+            title: Text('${ps[i].local} - ${ps[i].visitante}'),
+            subtitle: Text(_subtitulo(ps[i], d)),
+            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              if (d != null && d.empezado)
+                Text('${d.golesLocal} - ${d.golesVisitante}',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              if (s != null) Text(i == 14 ? s : 'Signo $s', style: const TextStyle(fontSize: 11)),
+            ]),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) =>
+                      DetallePartido(partido: ps[i], id: id, salaId: _sala(i), escuchar: widget.escuchar)),
+            ),
+          );
+        }(),
+      Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text('Columna real hasta ahora: ${aciertos.join(' ')}',
+            key: const Key('columnaReal'), style: const TextStyle(fontFamily: 'monospace')),
+      ),
+    ]);
   }
 }
 
@@ -120,7 +134,9 @@ class DetallePartido extends StatefulWidget {
   final Partido partido;
   final int? id;
   final String salaId;
-  const DetallePartido({super.key, required this.partido, required this.id, required this.salaId});
+  final EscucharPartido escuchar;
+  const DetallePartido(
+      {super.key, required this.partido, required this.id, required this.salaId, this.escuchar = Directo.escuchar});
   @override
   State<DetallePartido> createState() => _DetallePartidoState();
 }
@@ -128,33 +144,26 @@ class DetallePartido extends StatefulWidget {
 class _DetallePartidoState extends State<DetallePartido> {
   InfoPartido? d;
   String? error;
-  Timer? timer;
+  StreamSubscription? _sub;
 
   @override
   void initState() {
     super.initState();
-    _cargar();
+    if (widget.id != null) {
+      _sub = widget.escuchar(widget.id!).listen((x) {
+        if (mounted) setState(() => d = x);
+      }, onError: (e) {
+        if (mounted) setState(() => error = 'No se pudo leer el directo ($e).');
+      });
+    }
   }
 
   @override
   void dispose() {
-    timer?.cancel();
+    _sub?.cancel();
     super.dispose();
   }
 
-  Future<void> _cargar() async {
-    if (widget.id == null) return;
-    try {
-      final l = await FutbolApi.detalles([widget.id!]);
-      if (l.isNotEmpty) d = l.first;
-    } catch (e) {
-      error = '$e'.replaceFirst('Exception: ', '');
-    }
-    if (!mounted) return;
-    setState(() {});
-    timer?.cancel();
-    if (d?.enJuego == true) timer = Timer(const Duration(seconds: 45), _cargar);
-  }
 
   Widget _escudo(String? url) => url == null
       ? const SizedBox(width: 40)
@@ -199,7 +208,11 @@ class _DetallePartidoState extends State<DetallePartido> {
   Widget _sinDatos() => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(error ?? (widget.id == null ? 'No hay datos de este partido.' : 'Cargando…'),
+          child: Text(
+              error ??
+                  (widget.id == null
+                      ? 'No hay datos de este partido.'
+                      : 'Los datos aparecen unos minutos antes de empezar el partido.'),
               textAlign: TextAlign.center),
         ),
       );
@@ -207,9 +220,7 @@ class _DetallePartidoState extends State<DetallePartido> {
   Widget _resumen() {
     if (d == null) return _sinDatos();
     final ev = d!.eventos;
-    return RefreshIndicator(
-      onRefresh: _cargar,
-      child: ListView(children: [
+    return ListView(children: [
         _marcador(),
         const Divider(),
         if (ev.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Sin incidencias todavía.')),
@@ -220,16 +231,13 @@ class _DetallePartidoState extends State<DetallePartido> {
             trailing: e.local ? null : Text(e.icono, style: const TextStyle(fontSize: 20)),
             title: Text(e.texto, textAlign: e.local ? TextAlign.left : TextAlign.right),
           ),
-      ]),
-    );
+    ]);
   }
 
   Widget _estadisticas() {
     if (d == null) return _sinDatos();
     final st = d!.estadisticas;
-    return RefreshIndicator(
-      onRefresh: _cargar,
-      child: ListView(padding: const EdgeInsets.all(12), children: [
+    return ListView(padding: const EdgeInsets.all(12), children: [
         if (st.isEmpty) const Text('Las estadísticas aparecen cuando empieza el partido.'),
         for (final s in st)
           Padding(
@@ -252,7 +260,6 @@ class _DetallePartidoState extends State<DetallePartido> {
               ),
             ]),
           ),
-      ]),
-    );
+    ]);
   }
 }

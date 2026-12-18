@@ -7,7 +7,6 @@ import 'admin.dart';
 import 'anuncios.dart';
 import 'cuenta.dart';
 import 'firebase_options.dart';
-import 'futbol_api.dart';
 import 'importar_vista.dart';
 import 'jornada_vista.dart';
 import 'models.dart';
@@ -300,27 +299,16 @@ class _InicioState extends State<Inicio> {
 
   Future<void> _ajustes() async {
     final c = TextEditingController(text: await QuinielaApi.getUrl());
-    final claveActual = await FutbolApi.getKey();
-    // No mostramos la clave incluida en la app, solo la puesta a mano
-    final k = TextEditingController(
-        text: claveActual == FutbolApi.claveIncluida ? '' : claveActual);
     if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Ajustes'),
         content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(
-                controller: c,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                    labelText: 'URL de la jornada (JSON)')),
-            TextField(
-                controller: k,
-                decoration: const InputDecoration(
-                    labelText: 'Clave API-Football (opcional)')),
-          ]),
+          child: TextField(
+              controller: c,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'URL de la jornada (JSON)')),
         ),
         actions: [
           TextButton(
@@ -334,10 +322,10 @@ class _InicioState extends State<Inicio> {
     );
     if (ok == true) {
       await QuinielaApi.setUrl(c.text.trim());
-      await FutbolApi.setKey(k.text);
       _descargar();
     }
   }
+
 }
 
 class SimularVista extends StatefulWidget {
