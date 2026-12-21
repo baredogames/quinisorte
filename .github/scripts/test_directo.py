@@ -36,6 +36,17 @@ class Plan(unittest.TestCase):
         self.assertEqual(ids, [])
         self.assertEqual(sig, self.partidos[1][1] - d.ANTES)  # espera al siguiente partido
 
+    def test_relleno_de_partidos_terminados_sin_resultado(self):
+        ahora = INICIO + timedelta(hours=5)
+        # 1: sin datos en directo/ -> se rellena; 2: aún en ventana -> no (lo lleva el bucle)
+        self.assertEqual(d.relleno(self.partidos, {}, ahora), [1])
+        # se quedó a medias (2H) -> se rellena; ya terminado o aplazado -> no
+        self.assertEqual(d.relleno(self.partidos, {1: "2H"}, ahora), [1])
+        self.assertEqual(d.relleno(self.partidos, {1: "FT"}, ahora), [])
+        self.assertEqual(d.relleno(self.partidos, {1: "PST"}, ahora), [])
+        # antes de que acabe su ventana no se rellena
+        self.assertEqual(d.relleno(self.partidos, {}, INICIO + timedelta(hours=2)), [])
+
     def test_como_mucho_3_horas(self):
         ids, sig = d.plan([(1, INICIO)], {1: "2H"}, INICIO + timedelta(hours=3, minutes=1))
         self.assertEqual((ids, sig), ([], None))

@@ -8,6 +8,10 @@ inicio hasta que termina, como mucho 3 h después). Entonces pide todos esos par
 UNA petición cada minuto y los escribe en `directo/{id}`. Si no hay partidos cerca,
 termina sin gastar peticiones.
 
+Relleno: al empezar, si algún partido de la jornada ya debería haber terminado y en
+`directo/` no consta como terminado (porque ninguna ejecución llegó a tiempo), lo pide
+en UNA petición y guarda el resultado final. Así un retraso del cron no deja huecos.
+
 Variables de entorno: APIFOOTBALL_KEY, FIREBASE_SERVICE_ACCOUNT, FIREBASE_DATABASE_URL.
 Uso:  python .github/scripts/directo.py [--simular] [--minutos N] [--ids 1,2,3]
   --simular   una sola vuelta, sin escribir (muestra qué escribiría)
@@ -71,6 +75,12 @@ def partidos_jornada(jornada: dict | None) -> list[tuple[int, datetime]]:
     return r
 
 
+def relleno(partidos: list[tuple[int, datetime]], estados: dict[int, str], ahora: datetime) -> list[int]:
+    """Partidos que ya pasaron su ventana y no constan como terminados en directo/."""
+    return sorted(fid for fid, inicio in partidos
+                  if ahora > inicio + DURACION_MAX and estados.get(fid) not in TERMINADO)
+
+
 def plan(partidos: list[tuple[int, datetime]], estados: dict[int, str], ahora: datetime):
     """Devuelve (ids a consultar ahora, cuándo volver a mirar o None para terminar)."""
     activos, proximos = [], []
@@ -109,9 +119,7 @@ class Firebase:
 
     def estados(self) -> dict[int, str]:
         """Estado guardado de cada partido (para no volver a pedir los terminados)."""
-        if not self.db:
-            return {}
-        d = self.db.reference("directo").get(shallow=False) or {}
+        d = self.leer("directo") or {}
         return {int(k): ((v or {}).get("fixture", {}).get("status", {}) or {}).get("short") for k, v in d.items()}
 
     def escribir(self, cambios: dict):
@@ -135,8 +143,26 @@ def main():
     fb = Firebase(os.environ.get("FIREBASE_DATABASE_URL") or DB_URL_POR_DEFECTO, cuenta)
     print("Modo:", "ESCRITURA" if fb.db else "SIMULACIÓN (no escribe nada)")
 
+    def consultar(ids: list[int], ahora: datetime) -> int:
+        respuesta = []
+        for i in range(0, len(ids), 20):  # máximo 20 ids por petición
+            respuesta += api.get("fixtures", ids="-".join(map(str, ids[i:i + 20])), timezone="Europe/Madrid")
+        cambios = {}
+        for f in respuesta:
+            d = recortar(f)
+            d["actualizado"] = int(ahora.timestamp() * 1000)
+            cambios[str(d["fixture"]["id"])] = d
+            st = d["fixture"]["status"]
+            print(f"{ahora:%H:%M:%S} UTC {d['teams']['home']['name']} {d['goals'].get('home')}-"
+                  f"{d['goals'].get('away')} {d['teams']['away']['name']} ({st['short']} {st.get('elapsed') or ''}) "
+                  f"· {len(json.dumps(d))} bytes")
+        if fb.db and cambios:
+            fb.escribir(cambios)
+        return len(cambios)
+
     fin = datetime.now(timezone.utc) + timedelta(minutes=minutos)
     limpio = False
+    rellenado = False
     while True:
         ahora = datetime.now(timezone.utc)
         jornada = fb.leer("jornada/actual")
@@ -151,25 +177,20 @@ def main():
                 print(f"Borrados de directo/ {len(viejos)} partidos de jornadas anteriores")
             limpio = True
 
+        # Una vez por ejecución: resultados que faltan de partidos ya terminados
+        if not rellenado:
+            huecos = relleno(partidos, estados, ahora)
+            if huecos:
+                print(f"Relleno: {len(huecos)} partidos terminados sin resultado en directo/: {huecos}")
+                consultar(huecos, ahora)
+            rellenado = True
+
         ids, siguiente = plan(partidos, estados, ahora)
         ids = sorted(set(ids) | set(forzados))
         if ids:
-            respuesta = []
-            for i in range(0, len(ids), 20):  # máximo 20 ids por petición
-                respuesta += api.get("fixtures", ids="-".join(map(str, ids[i:i + 20])), timezone="Europe/Madrid")
-            cambios = {}
-            for f in respuesta:
-                d = recortar(f)
-                d["actualizado"] = int(ahora.timestamp() * 1000)
-                cambios[str(d["fixture"]["id"])] = d
-                st = d["fixture"]["status"]
-                print(f"{ahora:%H:%M:%S} {d['teams']['home']['name']} {d['goals'].get('home')}-"
-                      f"{d['goals'].get('away')} {d['teams']['away']['name']} ({st['short']} {st.get('elapsed') or ''}) "
-                      f"· {len(json.dumps(d))} bytes")
-            if fb.db and cambios:
-                fb.escribir(cambios)
+            consultar(ids, ahora)
         else:
-            print(f"{ahora:%H:%M:%S} Ningún partido en juego.")
+            print(f"{ahora:%H:%M:%S} UTC Ningún partido en juego.")
 
         if simular or (siguiente is None and not forzados):
             break
@@ -180,7 +201,7 @@ def main():
             break
         espera = max(5.0, (siguiente - datetime.now(timezone.utc)).total_seconds())
         if not ids:
-            print(f"Próximo partido a las {siguiente:%H:%M} UTC: espero {espera / 60:.0f} min.")
+            print(f"Próximo partido a las {siguiente.astimezone(timezone.utc):%H:%M} UTC: espero {espera / 60:.0f} min.")
         time.sleep(espera)
 
     print(f"Peticiones a API-Football en esta ejecución: {api.peticiones}")

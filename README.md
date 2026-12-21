@@ -61,7 +61,7 @@ La app solo lee Firebase. Los datos los escriben estos workflows (pestaña **Act
 | Workflow | Qué hace |
 |---|---|
 | **Actualizar jornada** | Enlaza cada partido de `jornada/actual` con su partido de API-Football y calcula el "% estimado" con las cuotas 1X2. No toca los partidos marcados como "manual" ni los que tienen "% LAE". |
-| **Directo** | Durante los partidos de la jornada, copia marcador, incidencias y estadísticas a `directo/{id}` (1 petición por minuto; nada si no hay partidos). |
+| **Directo** | Durante los partidos de la jornada, copia marcador, incidencias y estadísticas a `directo/{id}` (1 petición por minuto; nada si no hay partidos). Al empezar rellena los resultados finales que falten. |
 | **Publicar jornada** | Publica una jornada completa desde un JSON (validándola antes). |
 | **Probar fuentes de la jornada** | Comprueba qué webs publican la jornada (solo lectura). |
 
@@ -69,6 +69,27 @@ Secrets necesarios (**Settings → Secrets and variables → Actions**): `APIFOO
 `FIREBASE_SERVICE_ACCOUNT` (JSON de una cuenta de servicio con el rol
 "Firebase Realtime Database Admin"). Las equivalencias de nombres de equipos están en
 `datos/equipos.json`.
+
+### Lanzar "Directo" a su hora (cron-job.org)
+
+El cron de GitHub puede retrasarse horas, así que "Directo" lo lanza
+[cron-job.org](https://cron-job.org) (gratis) mediante la API de GitHub:
+
+1. **Token de GitHub** (solo para esto): GitHub → Settings → Developer settings →
+   Personal access tokens → **Fine-grained tokens** → Generate new token.
+   - Resource owner: `baredogames`. Repository access: **Only select repositories** → `quinisorte`.
+   - Permissions → Repository permissions → **Actions: Read and write** (nada más).
+   - Caducidad: la más larga que permita; apunta la fecha para renovarlo.
+2. **cron-job.org** → Create cronjob:
+   - URL: `https://api.github.com/repos/baredogames/quinisorte/actions/workflows/directo.yml/dispatches`
+   - Schedule → Custom: minutos `20`; horas `11-23`; días de la semana: los de partido
+     (sábado, domingo y lunes; añade viernes o entre semana si hay jornada). Zona
+     horaria **Europe/Madrid** (cambia sola con el horario de verano).
+   - Advanced → Request method **POST**; headers:
+     `Accept: application/vnd.github+json`, `Authorization: Bearer <token>`,
+     `X-GitHub-Api-Version: 2022-11-28`, `Content-Type: application/json`;
+     body: `{"ref":"main","inputs":{"simular":"false","minutos":"62"}}`
+   - "Test run": debe responder **204** y aparecer una ejecución "Directo" en Actions.
 
 ## Licencia
 

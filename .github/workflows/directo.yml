@@ -2,16 +2,26 @@
 # Solo pide datos si hay partidos de la jornada a punto de empezar o en juego
 # (1 petición por minuto para todos ellos); si no, termina sin gastar nada.
 #
-# Se lanza solo en días de partido (cron, abajo) y también a mano
-# (Actions -> "Directo" -> Run workflow). Si no hay partidos cerca, termina en
-# 1 minuto sin gastar peticiones.
+# Al empezar, rellena también los resultados finales que falten en directo/
+# (partidos que ninguna ejecución llegó a seguir): 1 petición para todos.
+#
+# Quién lo lanza:
+#  - cron-job.org (principal): cada hora a las :20, de 11:20 a 23:20 hora de
+#    Madrid, en días de partido, con POST a
+#    https://api.github.com/repos/baredogames/quinisorte/actions/workflows/directo.yml/dispatches
+#    y cuerpo {"ref":"main","inputs":{"simular":"false","minutos":"62"}}.
+#    Cada ejecución dura como mucho 62 min y la siguiente sigue donde lo dejó.
+#    Instrucciones en el README ("Lanzar Directo a su hora").
+#  - El cron de GitHub (abajo, de respaldo): GitHub lo retrasó entre 2 y 5 horas
+#    el 19 y 20/12/2026, así que no basta por sí solo.
+#  - A mano: Actions -> "Directo" -> Run workflow.
+# Si no hay partidos cerca, termina en 1 minuto sin gastar peticiones.
 name: Directo
 
 on:
   # El cron de GitHub va en UTC. Horas pensadas para Madrid en invierno (UTC+1):
   # arrancan 15 min antes de cada franja. En horario de verano (desde el
   # 28/03/2027, UTC+2) hay que restar 1 hora más a cada línea.
-  # GitHub puede retrasar el arranque unos minutos.
   schedule:
     - cron: "15 12 * * 6,0"   # sábado y domingo 13:15 Madrid (franja de 13:30)
     - cron: "45 17 * * 6,0"   # sábado y domingo 18:45 Madrid (franja de 19:00)
