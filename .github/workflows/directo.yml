@@ -5,27 +5,19 @@
 # Al empezar, rellena también los resultados finales que falten en directo/
 # (partidos que ninguna ejecución llegó a seguir): 1 petición para todos.
 #
-# Quién lo lanza:
-#  - cron-job.org (principal): cada hora a las :20, de 11:20 a 23:20 hora de
-#    Madrid, en días de partido, con POST a
+# Quién lo lanza (no tiene cron de GitHub: GitHub lo retrasó entre 2 y 5 horas
+# el 19 y 20/12/2026):
+#  - cron-job.org: crontab "20 11-23 * * 0,1,6" en zona Europe/Madrid (cada hora
+#    a las :20, de 11:20 a 23:20, sábado, domingo y lunes), con POST a
 #    https://api.github.com/repos/baredogames/quinisorte/actions/workflows/directo.yml/dispatches
 #    y cuerpo {"ref":"main","inputs":{"simular":"false","minutos":"62"}}.
 #    Cada ejecución dura como mucho 62 min y la siguiente sigue donde lo dejó.
 #    Instrucciones en el README ("Lanzar Directo a su hora").
-#  - El cron de GitHub (abajo, de respaldo): GitHub lo retrasó entre 2 y 5 horas
-#    el 19 y 20/12/2026, así que no basta por sí solo.
-#  - A mano: Actions -> "Directo" -> Run workflow.
+#  - A mano: Actions -> "Directo" -> Run workflow (sin marcar "Simular" para escribir).
 # Si no hay partidos cerca, termina en 1 minuto sin gastar peticiones.
 name: Directo
 
 on:
-  # El cron de GitHub va en UTC. Horas pensadas para Madrid en invierno (UTC+1):
-  # arrancan 15 min antes de cada franja. En horario de verano (desde el
-  # 28/03/2027, UTC+2) hay que restar 1 hora más a cada línea.
-  schedule:
-    - cron: "15 12 * * 6,0"   # sábado y domingo 13:15 Madrid (franja de 13:30)
-    - cron: "45 17 * * 6,0"   # sábado y domingo 18:45 Madrid (franja de 19:00)
-    - cron: "15 19 * * 1"     # lunes 20:15 Madrid (franja de 20:30)
   workflow_dispatch:
     inputs:
       simular:
@@ -62,5 +54,5 @@ jobs:
           APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIREBASE_DATABASE_URL: https://quinisorte-default-rtdb.europe-west1.firebasedatabase.app
-          MINUTOS: ${{ inputs.minutos || 340 }}  # en el cron no hay inputs
+          MINUTOS: ${{ inputs.minutos || 340 }}  # 340 si la llamada no lo indica
         run: python .github/scripts/directo.py --minutos "$MINUTOS" ${{ inputs.simular && '--simular' || '' }}

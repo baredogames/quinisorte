@@ -72,8 +72,9 @@ Secrets necesarios (**Settings → Secrets and variables → Actions**): `APIFOO
 
 ### Lanzar "Directo" a su hora (cron-job.org)
 
-El cron de GitHub puede retrasarse horas, así que "Directo" lo lanza
-[cron-job.org](https://cron-job.org) (gratis) mediante la API de GitHub:
+El cron de GitHub puede retrasarse horas (entre 2 y 5 horas el 19 y 20/12/2026), así que
+"Directo" no tiene cron propio: lo lanza [cron-job.org](https://cron-job.org) (gratis)
+mediante la API de GitHub. También se puede lanzar a mano desde **Actions**.
 
 1. **Token de GitHub** (solo para esto): GitHub → Settings → Developer settings →
    Personal access tokens → **Fine-grained tokens** → Generate new token.
@@ -82,9 +83,11 @@ El cron de GitHub puede retrasarse horas, así que "Directo" lo lanza
    - Caducidad: la más larga que permita; apunta la fecha para renovarlo.
 2. **cron-job.org** → Create cronjob:
    - URL: `https://api.github.com/repos/baredogames/quinisorte/actions/workflows/directo.yml/dispatches`
-   - Schedule → Custom: minutos `20`; horas `11-23`; días de la semana: los de partido
-     (sábado, domingo y lunes; añade viernes o entre semana si hay jornada). Zona
-     horaria **Europe/Madrid** (cambia sola con el horario de verano).
+   - Horario (crontab, zona horaria **Europe/Madrid**, cambia sola con el horario de verano):
+     `20 11-23 * * 0,1,6` → cada hora a las :20, de 11:20 a 23:20, sábado, domingo y lunes.
+     Si hay jornada en viernes, `0,1,5,6`; entre semana, añade 2, 3 o 4.
+   - Activa el aviso por correo de cron-job.org cuando una ejecución falle y apunta
+     cuándo caduca el token.
    - Advanced → Request method **POST**; headers:
      `Accept: application/vnd.github+json`, `Authorization: Bearer <token>`,
      `X-GitHub-Api-Version: 2022-11-28`, `Content-Type: application/json`;
