@@ -65,32 +65,37 @@ class _CuentaVistaState extends State<CuentaVista> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(registro ? 'Crear cuenta' : 'Iniciar sesión')),
-        body: ListView(padding: const EdgeInsets.all(20), children: [
-          const Text('La cuenta solo es necesaria para chatear en los partidos. '
-              'El resto de la app funciona sin registro.'),
-          const SizedBox(height: 16),
-          if (registro)
-            TextField(controller: nick, decoration: const InputDecoration(labelText: 'Apodo (visible en el chat)')),
-          TextField(
-              controller: email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Correo')),
-          TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Contraseña')),
-          if (error != null)
-            Padding(padding: const EdgeInsets.only(top: 12), child: Text(error!, style: const TextStyle(color: Colors.red))),
-          const SizedBox(height: 20),
-          FilledButton(
-              onPressed: ocupado ? null : _enviar, child: Text(registro ? 'Registrarme' : 'Entrar')),
-          TextButton(
-            onPressed: () => setState(() => registro = !registro),
-            child: Text(registro ? 'Ya tengo cuenta' : 'No tengo cuenta: registrarme'),
-          ),
-          if (!registro) TextButton(onPressed: _olvido, child: const Text('He olvidado la contraseña')),
-          if (registro)
-            const Text('Al registrarte aceptas no publicar insultos, spam ni contenido ilegal. '
-                'Los mensajes se pueden denunciar y los usuarios bloquear.',
-                style: TextStyle(fontSize: 12, color: Colors.grey)),
-        ]),
+        body: SafeArea(
+            top: false,
+            child: ListView(padding: const EdgeInsets.all(20), children: [
+              const Text('La cuenta solo es necesaria para chatear en los partidos. '
+                  'El resto de la app funciona sin registro.'),
+              const SizedBox(height: 16),
+              if (registro)
+                TextField(controller: nick, decoration: const InputDecoration(labelText: 'Apodo (visible en el chat)')),
+              TextField(
+                  controller: email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'Correo')),
+              TextField(
+                  controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Contraseña')),
+              if (error != null)
+                Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(error!, style: const TextStyle(color: Colors.red))),
+              const SizedBox(height: 20),
+              FilledButton(onPressed: ocupado ? null : _enviar, child: Text(registro ? 'Registrarme' : 'Entrar')),
+              TextButton(
+                onPressed: () => setState(() => registro = !registro),
+                child: Text(registro ? 'Ya tengo cuenta' : 'No tengo cuenta: registrarme'),
+              ),
+              if (!registro) TextButton(onPressed: _olvido, child: const Text('He olvidado la contraseña')),
+              if (registro)
+                const Text(
+                    'Al registrarte aceptas no publicar insultos, spam ni contenido ilegal. '
+                    'Los mensajes se pueden denunciar y los usuarios bloquear.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey)),
+            ])),
       );
 }
 

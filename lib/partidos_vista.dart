@@ -99,8 +99,8 @@ class _PartidosVistaState extends State<PartidosVista> {
       if (error != null)
         Padding(
           padding: const EdgeInsets.all(12),
-          child: Text('$error\nPuedes seguir usando el chat de cada partido.',
-              style: const TextStyle(color: Colors.red)),
+          child:
+              Text('$error\nPuedes seguir usando el chat de cada partido.', style: const TextStyle(color: Colors.red)),
         ),
       for (var i = 0; i < ps.length; i++)
         () {
@@ -126,8 +126,7 @@ class _PartidosVistaState extends State<PartidosVista> {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(
-                  builder: (_) =>
-                      DetallePartido(partido: ps[i], id: id, salaId: _sala(i), escuchar: widget.escuchar)),
+                  builder: (_) => DetallePartido(partido: ps[i], id: id, salaId: _sala(i), escuchar: widget.escuchar)),
             ),
           );
         }(),
@@ -175,7 +174,6 @@ class _DetallePartidoState extends State<DetallePartido> {
     super.dispose();
   }
 
-
   Widget _escudo(String? url) => url == null
       ? const SizedBox(width: 40)
       : Image.network(url, width: 40, height: 40, errorBuilder: (_, __, ___) => const SizedBox(width: 40));
@@ -190,11 +188,16 @@ class _DetallePartidoState extends State<DetallePartido> {
           title: Text('${p.local} - ${p.visitante}', style: const TextStyle(fontSize: 16)),
           bottom: const TabBar(tabs: [Tab(text: 'Resumen'), Tab(text: 'Estadísticas'), Tab(text: 'Chat')]),
         ),
-        body: TabBarView(children: [
-          _resumen(),
-          _estadisticas(),
-          ChatPartido(salaId: widget.salaId),
-        ]),
+        // Sin barra de pestañas abajo: el SafeArea deja libre la barra de gestos
+        // (el botón de entrar y la caja de escribir del chat quedan por encima).
+        body: SafeArea(
+          top: false,
+          child: TabBarView(children: [
+            _resumen(),
+            _estadisticas(),
+            ChatPartido(salaId: widget.salaId),
+          ]),
+        ),
       ),
     );
   }
@@ -210,8 +213,7 @@ class _DetallePartidoState extends State<DetallePartido> {
               style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
           Text(x.estadoTexto, style: TextStyle(color: x.enJuego ? Colors.red : Colors.grey)),
         ]),
-        Expanded(
-            child: Column(children: [_escudo(x.escudoVisitante), Text(x.visitante, textAlign: TextAlign.center)])),
+        Expanded(child: Column(children: [_escudo(x.escudoVisitante), Text(x.visitante, textAlign: TextAlign.center)])),
       ]),
     );
   }
@@ -232,16 +234,16 @@ class _DetallePartidoState extends State<DetallePartido> {
     if (d == null) return _sinDatos();
     final ev = d!.eventos;
     return ListView(children: [
-        _marcador(),
-        const Divider(),
-        if (ev.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Sin incidencias todavía.')),
-        for (final e in ev)
-          ListTile(
-            dense: true,
-            leading: e.local ? Text(e.icono, style: const TextStyle(fontSize: 20)) : null,
-            trailing: e.local ? null : Text(e.icono, style: const TextStyle(fontSize: 20)),
-            title: Text(e.texto, textAlign: e.local ? TextAlign.left : TextAlign.right),
-          ),
+      _marcador(),
+      const Divider(),
+      if (ev.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Sin incidencias todavía.')),
+      for (final e in ev)
+        ListTile(
+          dense: true,
+          leading: e.local ? Text(e.icono, style: const TextStyle(fontSize: 20)) : null,
+          trailing: e.local ? null : Text(e.icono, style: const TextStyle(fontSize: 20)),
+          title: Text(e.texto, textAlign: e.local ? TextAlign.left : TextAlign.right),
+        ),
     ]);
   }
 
@@ -249,28 +251,28 @@ class _DetallePartidoState extends State<DetallePartido> {
     if (d == null) return _sinDatos();
     final st = d!.estadisticas;
     return ListView(padding: const EdgeInsets.all(12), children: [
-        if (st.isEmpty) const Text('Las estadísticas aparecen cuando empieza el partido.'),
-        for (final s in st)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Column(children: [
-              Row(children: [
-                Text(s.local, style: const TextStyle(fontWeight: FontWeight.bold)),
-                Expanded(child: Text(s.nombre, textAlign: TextAlign.center)),
-                Text(s.visitante, style: const TextStyle(fontWeight: FontWeight.bold)),
-              ]),
-              const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: s.fraccionLocal,
-                  minHeight: 6,
-                  color: Colors.green,
-                  backgroundColor: Colors.blue.shade300,
-                ),
-              ),
+      if (st.isEmpty) const Text('Las estadísticas aparecen cuando empieza el partido.'),
+      for (final s in st)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(children: [
+            Row(children: [
+              Text(s.local, style: const TextStyle(fontWeight: FontWeight.bold)),
+              Expanded(child: Text(s.nombre, textAlign: TextAlign.center)),
+              Text(s.visitante, style: const TextStyle(fontWeight: FontWeight.bold)),
             ]),
-          ),
+            const SizedBox(height: 4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: s.fraccionLocal,
+                minHeight: 6,
+                color: Colors.green,
+                backgroundColor: Colors.blue.shade300,
+              ),
+            ),
+          ]),
+        ),
     ]);
   }
 }

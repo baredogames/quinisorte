@@ -51,21 +51,22 @@ class _PortadaState extends State<Portada> {
 
   void _entrar() {
     if (!mounted) return;
-    Navigator.of(context)
-        .pushReplacement(MaterialPageRoute(builder: (_) => const Inicio()));
+    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const Inicio()));
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: const Color(0xFF2B2E35),
-        body: GestureDetector(
-          onTap: _entrar,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.asset('assets/logo.jpg', fit: BoxFit.contain),
+        body: SafeArea(
+          child: GestureDetector(
+            onTap: _entrar,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset('assets/logo.jpg', fit: BoxFit.contain),
+                ),
               ),
             ),
           ),
@@ -84,8 +85,7 @@ class _InicioState extends State<Inicio> {
   bool cargando = false;
   String? error;
   int pestana = 0;
-  bool publicada =
-      false; // true si la jornada viene de la publicada por el administrador
+  bool publicada = false; // true si la jornada viene de la publicada por el administrador
   StreamSubscription<User?>? _auth;
 
   @override
@@ -118,8 +118,7 @@ class _InicioState extends State<Inicio> {
       error = null;
     });
     try {
-      final remota =
-          fuente ? null : await JornadaRemota.leer().catchError((_) => null);
+      final remota = fuente ? null : await JornadaRemota.leer().catchError((_) => null);
       if (remota != null) {
         jornada = remota;
         publicada = true;
@@ -184,9 +183,7 @@ class _InicioState extends State<Inicio> {
                 tooltip: 'Publicar jornada para todos',
                 onPressed: cargando || jornada == null ? null : _publicar),
           ],
-          IconButton(
-              icon: const Icon(Icons.refresh),
-              onPressed: cargando ? null : _descargar),
+          IconButton(icon: const Icon(Icons.refresh), onPressed: cargando ? null : _descargar),
           IconButton(
               icon: const Icon(Icons.account_circle),
               tooltip: 'Mi cuenta (para chatear)',
@@ -199,7 +196,7 @@ class _InicioState extends State<Inicio> {
               MaterialPageRoute(
                 builder: (_) => Scaffold(
                   appBar: AppBar(title: const Text('Resultados')),
-                  body: const ResultadosScreen(),
+                  body: const SafeArea(top: false, child: ResultadosScreen()),
                 ),
               ),
             ),
@@ -207,27 +204,35 @@ class _InicioState extends State<Inicio> {
           IconButton(icon: const Icon(Icons.settings), onPressed: _ajustes),
         ],
       ),
-      body: j == null
-          ? const Center(child: CircularProgressIndicator())
-          : switch (pestana) {
-              0 => _vistaJornada(j),
-              1 => SimularVista(jornada: j),
-              _ => PartidosVista(jornada: j),
-            },
-      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
-        const BannerAnuncio(),
-        NavigationBar(
-          selectedIndex: pestana,
-          onDestinationSelected: (i) => setState(() => pestana = i),
-          destinations: const [
-            NavigationDestination(
-                icon: Icon(Icons.sports_soccer), label: 'Jornada'),
-            NavigationDestination(icon: Icon(Icons.casino), label: 'Simular'),
-            NavigationDestination(
-                icon: Icon(Icons.live_tv), label: 'En directo'),
-          ],
-        ),
-      ]),
+      // Android 15 dibuja de borde a borde: la barra de arriba la protege el AppBar;
+      // los lados (cámara en horizontal) y abajo (barra de gestos), los SafeArea.
+      body: SafeArea(
+        top: false,
+        bottom: false, // abajo está la barra de pestañas, que ya deja el hueco
+        child: j == null
+            ? const Center(child: CircularProgressIndicator())
+            : switch (pestana) {
+                0 => _vistaJornada(j),
+                1 => SimularVista(jornada: j),
+                _ => PartidosVista(jornada: j),
+              },
+      ),
+      // Banner y pestañas por encima de la barra de navegación del sistema.
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const BannerAnuncio(),
+          NavigationBar(
+            selectedIndex: pestana,
+            onDestinationSelected: (i) => setState(() => pestana = i),
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.sports_soccer), label: 'Jornada'),
+              NavigationDestination(icon: Icon(Icons.casino), label: 'Simular'),
+              NavigationDestination(icon: Icon(Icons.live_tv), label: 'En directo'),
+            ],
+          ),
+        ]),
+      ),
     );
   }
 
@@ -249,8 +254,8 @@ class _InicioState extends State<Inicio> {
       await QuinielaApi.guardar(jornada!);
       // Si ya estaba publicada, se publica al momento solo este partido
       if (publicada) {
-        await _publicarCon(() => JornadaRemota.publicarPartido(jornada!, jornada!.partidos.indexOf(p)),
-            'Partido publicado.');
+        await _publicarCon(
+            () => JornadaRemota.publicarPartido(jornada!, jornada!.partidos.indexOf(p)), 'Partido publicado.');
       }
     } catch (e) {
       await _errorDialogo('No se pudo editar el partido', e);
@@ -260,8 +265,7 @@ class _InicioState extends State<Inicio> {
   Future<void> _importar() async {
     final j = await Navigator.push<Jornada>(
       context,
-      MaterialPageRoute(
-          builder: (_) => ImportarJornadaVista(esAdmin: esAdmin, publicar: JornadaRemota.publicar)),
+      MaterialPageRoute(builder: (_) => ImportarJornadaVista(esAdmin: esAdmin, publicar: JornadaRemota.publicar)),
     );
     if (j == null || !mounted) return;
     await QuinielaApi.guardar(j);
@@ -306,17 +310,11 @@ class _InicioState extends State<Inicio> {
         title: const Text('Ajustes'),
         content: SingleChildScrollView(
           child: TextField(
-              controller: c,
-              maxLines: 3,
-              decoration: const InputDecoration(labelText: 'URL de la jornada (JSON)')),
+              controller: c, maxLines: 3, decoration: const InputDecoration(labelText: 'URL de la jornada (JSON)')),
         ),
         actions: [
-          TextButton(
-              onPressed: () => c.text = QuinielaApi.urlPorDefecto,
-              child: const Text('Por defecto')),
-          FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Guardar')),
+          TextButton(onPressed: () => c.text = QuinielaApi.urlPorDefecto, child: const Text('Por defecto')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Guardar')),
         ],
       ),
     );
@@ -325,7 +323,6 @@ class _InicioState extends State<Inicio> {
       _descargar();
     }
   }
-
 }
 
 class SimularVista extends StatefulWidget {
@@ -379,13 +376,9 @@ class _SimularVistaState extends State<SimularVista> {
         value: criterio,
         decoration: const InputDecoration(labelText: 'Criterio de los signos'),
         items: const [
-          DropdownMenuItem(
-              value: Criterio.favoritos, child: Text('Lo más apostado')),
-          DropdownMenuItem(
-              value: Criterio.ponderado,
-              child: Text('Aleatorio según % apostado')),
-          DropdownMenuItem(
-              value: Criterio.contrario, child: Text('Contra lo más apostado')),
+          DropdownMenuItem(value: Criterio.favoritos, child: Text('Lo más apostado')),
+          DropdownMenuItem(value: Criterio.ponderado, child: Text('Aleatorio según % apostado')),
+          DropdownMenuItem(value: Criterio.contrario, child: Text('Contra lo más apostado')),
         ],
         onChanged: (v) => setState(() => criterio = v!),
       ),
@@ -403,14 +396,9 @@ class _SimularVistaState extends State<SimularVista> {
               style: TextStyle(fontSize: 12)),
       ],
       const SizedBox(height: 12),
-      FilledButton.icon(
-          onPressed: _generar,
-          icon: const Icon(Icons.auto_awesome),
-          label: const Text('Generar')),
+      FilledButton.icon(onPressed: _generar, icon: const Icon(Icons.auto_awesome), label: const Text('Generar')),
       if (aviso != null)
-        Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text(aviso!, style: const TextStyle(color: Colors.red))),
+        Padding(padding: const EdgeInsets.all(8), child: Text(aviso!, style: const TextStyle(color: Colors.red))),
       if (b != null) ...[
         const Divider(),
         Text(
@@ -422,32 +410,23 @@ class _SimularVistaState extends State<SimularVista> {
         Text('Pleno al 15: ${b.pleno}'),
         if (b.tipo != 'Sencilla' && b.numApuestas <= 200) ...[
           const SizedBox(height: 8),
-          const Text('Columnas a jugar:',
-              style: TextStyle(fontWeight: FontWeight.bold)),
+          const Text('Columnas a jugar:', style: TextStyle(fontWeight: FontWeight.bold)),
           _columnas(b),
         ] else if (b.tipo == 'Sencilla')
           _columnas(b)
         else
-          const Text(
-              'Demasiadas columnas para mostrarlas (márcala como múltiple en el boleto).'),
+          const Text('Demasiadas columnas para mostrarlas (márcala como múltiple en el boleto).'),
       ],
       const SizedBox(height: 16),
-      const Text(
-          'Simulador sin garantía de premio. Juego solo para mayores de 18 años. Juega con responsabilidad.',
-          style: TextStyle(fontSize: 11, color: Colors.grey),
-          textAlign: TextAlign.center),
+      const Text('Simulador sin garantía de premio. Juego solo para mayores de 18 años. Juega con responsabilidad.',
+          style: TextStyle(fontSize: 11, color: Colors.grey), textAlign: TextAlign.center),
     ]);
   }
 
-  Widget _contador(String t, int v, int min, int max, void Function(int) set) =>
-      Row(children: [
+  Widget _contador(String t, int v, int min, int max, void Function(int) set) => Row(children: [
         Expanded(child: Text('$t: $v')),
-        IconButton(
-            onPressed: v > min ? () => setState(() => set(v - 1)) : null,
-            icon: const Icon(Icons.remove)),
-        IconButton(
-            onPressed: v < max ? () => setState(() => set(v + 1)) : null,
-            icon: const Icon(Icons.add)),
+        IconButton(onPressed: v > min ? () => setState(() => set(v - 1)) : null, icon: const Icon(Icons.remove)),
+        IconButton(onPressed: v < max ? () => setState(() => set(v + 1)) : null, icon: const Icon(Icons.add)),
       ]);
 
   Widget _tablaPronostico(Boleto b) {
@@ -458,17 +437,14 @@ class _SimularVistaState extends State<SimularVista> {
         for (var i = 0; i < 14; i++)
           TableRow(children: [
             Text('${i + 1}'),
-            Text('${ps[i].local} - ${ps[i].visitante}',
-                overflow: TextOverflow.ellipsis),
+            Text('${ps[i].local} - ${ps[i].visitante}', overflow: TextOverflow.ellipsis),
             Row(children: [
               for (final s in signos)
                 Container(
                   width: 26,
                   margin: const EdgeInsets.all(1),
                   alignment: Alignment.center,
-                  color: (b.tipo == 'Sencilla'
-                          ? b.columnas.first[i] == s
-                          : b.pronosticos[i].contains(s))
+                  color: (b.tipo == 'Sencilla' ? b.columnas.first[i] == s : b.pronosticos[i].contains(s))
                       ? Colors.green
                       : Colors.grey.shade300,
                   child: Text(s),
@@ -486,10 +462,8 @@ class _SimularVistaState extends State<SimularVista> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3),
               child: Column(children: [
-                Text('${c + 1}',
-                    style: const TextStyle(fontSize: 10, color: Colors.grey)),
-                for (final s in b.columnas[c])
-                  Text(s, style: const TextStyle(fontFamily: 'monospace')),
+                Text('${c + 1}', style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                for (final s in b.columnas[c]) Text(s, style: const TextStyle(fontFamily: 'monospace')),
               ]),
             ),
         ]),

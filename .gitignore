@@ -81,3 +81,6 @@ local.properties
 **/local.properties
 firebase-debug.log
 *-debug.log
+
+# Símbolos de --split-debug-info (para descifrar fallos; no subir)
+build/symbols/
