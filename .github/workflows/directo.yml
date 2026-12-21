@@ -7,8 +7,8 @@
 #
 # Quién lo lanza (no tiene cron de GitHub: GitHub lo retrasó entre 2 y 5 horas
 # el 19 y 20/12/2026):
-#  - cron-job.org: crontab "20 11-23 * * 0,1,6" en zona Europe/Madrid (cada hora
-#    a las :20, de 11:20 a 23:20, sábado, domingo y lunes), con POST a
+#  - cron-job.org: crontab "20 11-23 * * *" en zona Europe/Madrid (cada hora
+#    a las :20, de 11:20 a 23:20, todos los días), con POST a
 #    https://api.github.com/repos/baredogames/quinisorte/actions/workflows/directo.yml/dispatches
 #    y cuerpo {"ref":"main","inputs":{"simular":"false","minutos":"62"}}.
 #    Cada ejecución dura como mucho 62 min y la siguiente sigue donde lo dejó.

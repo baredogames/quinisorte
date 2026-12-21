@@ -84,8 +84,9 @@ mediante la API de GitHub. También se puede lanzar a mano desde **Actions**.
 2. **cron-job.org** → Create cronjob:
    - URL: `https://api.github.com/repos/baredogames/quinisorte/actions/workflows/directo.yml/dispatches`
    - Horario (crontab, zona horaria **Europe/Madrid**, cambia sola con el horario de verano):
-     `20 11-23 * * 0,1,6` → cada hora a las :20, de 11:20 a 23:20, sábado, domingo y lunes.
-     Si hay jornada en viernes, `0,1,5,6`; entre semana, añade 2, 3 o 4.
+     `20 11-23 * * *` → cada hora a las :20, de 11:20 a 23:20, todos los días (así
+     se siguen también las jornadas en viernes o entre semana). Los días sin partidos
+     cada ejecución termina en 1 minuto sin gastar peticiones de API-Football.
    - Activa el aviso por correo de cron-job.org cuando una ejecución falle y apunta
      cuándo caduca el token.
    - Advanced → Request method **POST**; headers:
