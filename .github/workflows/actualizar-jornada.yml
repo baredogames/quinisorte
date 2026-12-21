@@ -5,11 +5,17 @@
 #   APIFOOTBALL_KEY           clave de API-Football
 #   FIREBASE_SERVICE_ACCOUNT  JSON completo de la cuenta de servicio de Firebase
 #
-# De momento solo se lanza a mano (Actions -> "Actualizar jornada" -> Run workflow).
-# La ejecución programada se activará cuando la primera ejecución real haya ido bien.
+# Se lanza solo (cron, abajo) y también a mano (Actions -> "Actualizar jornada" -> Run workflow).
+# Solo consulta API-Football cuando hace falta (cuotas de cada partido como mucho cada 12 h),
+# así que lanzarlo a menudo no gasta más peticiones.
 name: Actualizar jornada
 
 on:
+  # El cron de GitHub va en UTC. Horas pensadas para Madrid en invierno (UTC+1);
+  # en horario de verano (desde el 28/03/2027, UTC+2) restar 1 hora más a cada línea.
+  schedule:
+    - cron: "0 8 * * *"      # todos los días a las 09:00 Madrid
+    - cron: "0 9-21 * * 0"   # domingos, cada hora de 10:00 a 22:00 Madrid (día de jornada)
   workflow_dispatch:
     inputs:
       simular:
