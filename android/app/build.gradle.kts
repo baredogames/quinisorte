@@ -53,10 +53,10 @@ android {
         buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
-            // R8: reduce y ofusca el código Java/Kotlin (aviso de Play Console "ofuscación DEX")
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // R8 DESACTIVADO en la 1.0.10: la 1.0.9 (con R8) se cerraba al abrir en producción.
+            // proguard-rules.pro se queda en el proyecto para volver a activarlo más adelante.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }

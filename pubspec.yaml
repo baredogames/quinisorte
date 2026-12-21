@@ -1,7 +1,7 @@
 name: quinisorte
 description: "quiniSorte - Simulador de La Quiniela con lo más apostado de cada jornada."
 publish_to: 'none'
-version: 1.0.9+9
+version: 1.0.10+10
 
 environment:
   sdk: ^3.0.0
