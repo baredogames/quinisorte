@@ -1,5 +1,5 @@
 {
- "_info": "Equivalencias de nombres de equipos de La Quiniela con su id en API-Football. 'nombre' es como se muestra en la app. Los alias se comparan normalizados (minúsculas, sin acentos, sin puntos, sin '(M)'); un nombre recortado ('Real Mad...') vale si solo encaja con un equipo (los filiales solo se eligen si no hay otro). Si el Action no encuentra un equipo, añade aquí su alias.",
+ "_info": "Equivalencias de nombres de equipos de La Quiniela con su id en API-Football. 'nombre' es como se muestra en la app. Los alias se comparan normalizados (minúsculas, sin acentos, sin puntos, sin '(M)'); un nombre recortado ('Real Mad...') vale si solo encaja con un equipo (los filiales solo se eligen si no hay otro). Si el Action no encuentra un equipo, añade aquí su alias. Incluye Premier League (liga 39) y Premiership escocesa (liga 179) para las jornadas de Navidad. 'Dundee' a secas encaja con Dundee FC y Dundee Utd: decide el partido de API-Football.",
  "equipos": [
   {
    "id": 529,
@@ -432,6 +432,291 @@
     "r.sociedad b",
     "real sociedad b",
     "sanse"
+   ]
+  },
+  {
+   "id": 33,
+   "nombre": "Man. United",
+   "api": "Manchester United",
+   "alias": [
+    "man united",
+    "man. united",
+    "man utd",
+    "manchester utd",
+    "manchester u",
+    "man. u"
+   ]
+  },
+  {
+   "id": 34,
+   "nombre": "Newcastle",
+   "api": "Newcastle",
+   "alias": [
+    "newcastle united",
+    "newcastle utd"
+   ]
+  },
+  {
+   "id": 35,
+   "nombre": "Bournemouth",
+   "api": "Bournemouth",
+   "alias": [
+    "afc bournemouth"
+   ]
+  },
+  {
+   "id": 36,
+   "nombre": "Fulham",
+   "api": "Fulham",
+   "alias": [
+    "fulham fc"
+   ]
+  },
+  {
+   "id": 40,
+   "nombre": "Liverpool",
+   "api": "Liverpool",
+   "alias": [
+    "liverpool fc"
+   ]
+  },
+  {
+   "id": 42,
+   "nombre": "Arsenal",
+   "api": "Arsenal",
+   "alias": [
+    "arsenal fc"
+   ]
+  },
+  {
+   "id": 45,
+   "nombre": "Everton",
+   "api": "Everton",
+   "alias": [
+    "everton fc"
+   ]
+  },
+  {
+   "id": 47,
+   "nombre": "Tottenham",
+   "api": "Tottenham",
+   "alias": [
+    "tottenham hotspur",
+    "spurs"
+   ]
+  },
+  {
+   "id": 49,
+   "nombre": "Chelsea",
+   "api": "Chelsea",
+   "alias": [
+    "chelsea fc"
+   ]
+  },
+  {
+   "id": 50,
+   "nombre": "Man. City",
+   "api": "Manchester City",
+   "alias": [
+    "man city",
+    "man. city",
+    "manchester c"
+   ]
+  },
+  {
+   "id": 51,
+   "nombre": "Brighton",
+   "api": "Brighton",
+   "alias": [
+    "brighton & hove albion",
+    "brighton hove albion",
+    "brighton and hove albion"
+   ]
+  },
+  {
+   "id": 52,
+   "nombre": "Crystal Palace",
+   "api": "Crystal Palace",
+   "alias": [
+    "c. palace",
+    "crystal p"
+   ]
+  },
+  {
+   "id": 55,
+   "nombre": "Brentford",
+   "api": "Brentford",
+   "alias": [
+    "brentford fc"
+   ]
+  },
+  {
+   "id": 57,
+   "nombre": "Ipswich",
+   "api": "Ipswich",
+   "alias": [
+    "ipswich town"
+   ]
+  },
+  {
+   "id": 63,
+   "nombre": "Leeds",
+   "api": "Leeds",
+   "alias": [
+    "leeds united",
+    "leeds utd"
+   ]
+  },
+  {
+   "id": 64,
+   "nombre": "Hull City",
+   "api": "Hull City",
+   "alias": [
+    "hull city afc",
+    "hull"
+   ]
+  },
+  {
+   "id": 65,
+   "nombre": "Nottingham",
+   "api": "Nottingham Forest",
+   "alias": [
+    "nottingham forest",
+    "nott. forest",
+    "nottm forest",
+    "nottingham f"
+   ]
+  },
+  {
+   "id": 66,
+   "nombre": "Aston Villa",
+   "api": "Aston Villa",
+   "alias": [
+    "aston villa fc"
+   ]
+  },
+  {
+   "id": 746,
+   "nombre": "Sunderland",
+   "api": "Sunderland",
+   "alias": [
+    "sunderland afc"
+   ]
+  },
+  {
+   "id": 1346,
+   "nombre": "Coventry",
+   "api": "Coventry",
+   "alias": [
+    "coventry city"
+   ]
+  },
+  {
+   "id": 247,
+   "nombre": "Celtic",
+   "api": "Celtic",
+   "alias": [
+    "celtic fc",
+    "celtic glasgow",
+    "glasgow celtic"
+   ]
+  },
+  {
+   "id": 249,
+   "nombre": "Hibernian",
+   "api": "Hibernian",
+   "alias": [
+    "hibernian fc",
+    "hibs"
+   ]
+  },
+  {
+   "id": 250,
+   "nombre": "Kilmarnock",
+   "api": "Kilmarnock",
+   "alias": [
+    "kilmarnock fc"
+   ]
+  },
+  {
+   "id": 251,
+   "nombre": "St. Mirren",
+   "api": "ST Mirren",
+   "alias": [
+    "st mirren",
+    "saint mirren",
+    "saint mirren fc",
+    "st. mirren fc"
+   ]
+  },
+  {
+   "id": 252,
+   "nombre": "Aberdeen",
+   "api": "Aberdeen",
+   "alias": [
+    "aberdeen fc"
+   ]
+  },
+  {
+   "id": 253,
+   "nombre": "Dundee FC",
+   "api": "Dundee FC",
+   "alias": [
+    "dundee f.c."
+   ]
+  },
+  {
+   "id": 254,
+   "nombre": "Hearts",
+   "api": "Heart Of Midlothian",
+   "alias": [
+    "heart of midlothian",
+    "hearts fc"
+   ]
+  },
+  {
+   "id": 256,
+   "nombre": "Motherwell",
+   "api": "Motherwell",
+   "alias": [
+    "motherwell fc"
+   ]
+  },
+  {
+   "id": 257,
+   "nombre": "Rangers",
+   "api": "Rangers",
+   "alias": [
+    "glasgow rangers",
+    "rangers fc"
+   ]
+  },
+  {
+   "id": 258,
+   "nombre": "St. Johnstone",
+   "api": "ST Johnstone",
+   "alias": [
+    "st johnstone",
+    "saint johnstone",
+    "st. johnstone fc"
+   ]
+  },
+  {
+   "id": 1386,
+   "nombre": "Dundee Utd",
+   "api": "Dundee Utd",
+   "alias": [
+    "dundee united",
+    "dundee u",
+    "dundee utd fc"
+   ]
+  },
+  {
+   "id": 1389,
+   "nombre": "Falkirk",
+   "api": "Falkirk",
+   "alias": [
+    "falkirk fc"
    ]
   }
  ]

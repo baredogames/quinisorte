@@ -62,6 +62,7 @@ La app solo lee Firebase. Los datos los escriben estos workflows (pestaña **Act
 |---|---|
 | **Actualizar jornada** | Enlaza cada partido de `jornada/actual` con su partido de API-Football y calcula el "% estimado" con las cuotas 1X2. No toca los partidos marcados como "manual" ni los que tienen "% LAE". |
 | **Directo** | Durante los partidos de la jornada, copia marcador, incidencias y estadísticas a `directo/{id}` (1 petición por minuto; nada si no hay partidos). Al empezar rellena los resultados finales que falten. |
+| **Jornada automática** | Lee la próxima jornada de quiniela15.com (respetando su robots.txt), la valida (15 partidos, equipos de `datos/equipos.json`, partidos reales de API-Football, sin repetidos, fechas futuras) y la publica si la actual ya ha terminado; después lanza "Actualizar jornada". Si algo no cuadra, no publica y termina en error. |
 | **Publicar jornada** | Publica una jornada completa desde un JSON (validándola antes). |
 | **Probar fuentes de la jornada** | Comprueba qué webs publican la jornada (solo lectura). |
 

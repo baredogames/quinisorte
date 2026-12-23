@@ -31,7 +31,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 API = "https://v3.football.api-sports.io"
-LIGAS = [(140, "Primera"), (141, "Segunda")]
+LIGAS = [(140, "Primera"), (141, "Segunda"), (39, "Premier League"), (179, "Premiership escocesa")]
 DB_URL_POR_DEFECTO = "https://quinisorte-default-rtdb.europe-west1.firebasedatabase.app"
 RUTA_JORNADA = "jornada/actual"
 TABLA_EQUIPOS = Path(__file__).resolve().parents[2] / "datos" / "equipos.json"

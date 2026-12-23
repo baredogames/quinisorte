@@ -1,0 +1,58 @@
+# Publica sola la próxima jornada de La Quiniela leyéndola de quiniela15.com
+# (respetando su robots.txt; una sola petición, con User-Agent de quiniSorte).
+#
+# - No hace nada (y termina bien) si esa jornada ya está publicada o si la actual aún
+#   no ha terminado. Una jornada terminada se sustituye entera, también sus partidos
+#   "manual"; una que no ha terminado no se toca nunca.
+# - Valida: 15 partidos, nombres en datos/equipos.json, cada partido existe en
+#   API-Football en esa fecha, sin equipos repetidos, fechas futuras y % que suman 100.
+#   Si algo falla, NO publica y el workflow termina en error (en rojo).
+# - Si publica, lanza después "Actualizar jornada".
+#
+# Secrets: APIFOOTBALL_KEY y FIREBASE_SERVICE_ACCOUNT. Solo se lanza a mano
+# (Actions -> "Jornada automática" -> Run workflow).
+name: Jornada automática
+
+on:
+  workflow_dispatch:
+    inputs:
+      simular:
+        description: "Simular: hacer todo menos escribir en Firebase"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: write   # para lanzar "Actualizar jornada" al terminar
+
+concurrency:
+  group: actualizar-jornada   # nunca a la vez que "Actualizar jornada" ni "Publicar jornada"
+  cancel-in-progress: false
+
+jobs:
+  jornada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: pip install firebase-admin==7.8.0
+      - name: Tests
+        run: python -m unittest discover -s .github/scripts
+      - name: Jornada automática
+        id: jornada
+        env:
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_DATABASE_URL: https://quinisorte-default-rtdb.europe-west1.firebasedatabase.app
+        run: python .github/scripts/jornada_automatica.py ${{ inputs.simular && '--simular' || '' }}
+      - name: Lanzar "Actualizar jornada"
+        if: steps.jornada.outputs.publicada == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run actualizar-jornada.yml --repo "$GITHUB_REPOSITORY" -f simular=false
+          echo "Lanzado \"Actualizar jornada\" (empezará en cuanto termine esta ejecución)." | tee -a "$GITHUB_STEP_SUMMARY"
